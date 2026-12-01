@@ -26,7 +26,11 @@ export class LinkService {
   }
 
   conversationUrl(workspaceCode: string, conversationId: number): string {
-    return `${this.siteUrl}/workspace/conversation?code=${workspaceCode}&conversationId=${conversationId}`;
+    return `${this.siteUrl}/workspace/conversation?code=${workspaceCode}&conversationId=0&template=0`;
+  }
+
+  welcomeUrl(workspaceCode: string, teammateId: number): string {
+    return `${this.siteUrl}/welcome?code=${workspaceCode}&teammateId=${teammateId}`;
   }
 
   private get siteUrl(): string {
