@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Get,
   HttpCode,
@@ -42,6 +43,10 @@ import { isSame } from '@/common/utils';
 import { MessagesSinceQueryDto } from '@/envoye/conversations/dto/messages-since-query.dto';
 import { MarkAsReadDto } from '@/envoye/conversations/dto/mark-as-read.dto';
 import { ConversationType } from '@/envoye/conversations/const';
+import { CreateWelcomeDraftDto } from '@/envoye/conversations/dto/create-welcome-draft.dto';
+import { WelcomeDraftResponseDto } from '@/envoye/conversations/dto/welcome-draft-response.dto';
+import { SendDraftDto } from '@/envoye/conversations/dto/send-draft.dto';
+import { DiscardDraftDto } from '@/envoye/conversations/dto/discard-draft.dto';
 
 @Controller('conversations')
 export class ConversationsController {
@@ -377,5 +382,120 @@ export class ConversationsController {
         },
       );
     return messagesSinceCursor.map((msg) => toChatHistoryDto(msg));
+  }
+
+  @Post('welcome-draft')
+  @HttpCode(HttpStatus.OK) // may return an existing conversation, so not CREATED
+  @ApiOperation({ summary: 'Create or resume a welcome draft for a new teammate' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'Draft created or resumed. If status is not "draft", the two teammates already have a direct conversation and the page should redirect to it.',
+    type: WelcomeDraftResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Teammate not found in the workspace',
+  })
+  @ApiForbiddenResponse()
+  @UseGuards(SupabaseAuthGuard)
+  async createWelcomeDraft(
+    @User() requestUser: RequestUser,
+    @Body() dto: CreateWelcomeDraftDto,
+  ): Promise<WelcomeDraftResponseDto> {
+    return this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
+      requestUser,
+      dto.workspaceCode,
+      PERMISSIONS.MESSAGE_TEAMMATES,
+      async (inviter) => {
+        try {
+          return await this.messenger.createWelcomeDraft(
+            dto.workspaceCode,
+            inviter,
+            dto.teammateId,
+          );
+        } catch (error) {
+          if (error instanceof NotFoundInDb) throw new NotFoundException();
+          throw error;
+        }
+      },
+    );
+  }
+
+  @Post('send-draft')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Publish a welcome draft as the first message in a direct conversation' })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Draft published. The new teammate can now see the conversation.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description:
+      'Conversation is not a draft, or the new teammate already started a direct conversation (direct key taken).',
+  })
+  @ApiForbiddenResponse()
+  @UseGuards(SupabaseAuthGuard)
+  async sendDraft(
+    @User() requestUser: RequestUser,
+    @Body() dto: SendDraftDto,
+  ) {
+    await this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
+      requestUser,
+      dto.workspaceCode,
+      PERMISSIONS.MESSAGE_TEAMMATES,
+      (sender) =>
+        this.conversationsService.runIfConversationParticipant(
+          dto.conversationId,
+          sender.id,
+          async () => {
+            // sendDraft commits DRAFT->OPEN and the key takeover, or throws 409.
+            // Only notify the new teammate after the transaction commits.
+            await this.messenger.sendDraft(
+              dto.conversationId,
+              dto.message,
+              dto.sentAt,
+            );
+            await this.conversationsService.notifyRecipients(
+              dto.workspaceCode,
+              dto.conversationId,
+              sender,
+              dto.message[0],
+            );
+          },
+          { allowDraftOwner: true },
+        ),
+    );
+  }
+
+  @Post('discard-draft')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Discard a welcome draft without sending it' })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Draft deleted.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'Conversation is not a draft.',
+  })
+  @ApiForbiddenResponse()
+  @UseGuards(SupabaseAuthGuard)
+  async discardDraft(
+    @User() requestUser: RequestUser,
+    @Body() dto: DiscardDraftDto,
+  ) {
+    await this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
+      requestUser,
+      dto.workspaceCode,
+      PERMISSIONS.MESSAGE_TEAMMATES,
+      (owner) =>
+        this.conversationsService.runIfConversationParticipant(
+          dto.conversationId,
+          owner.id,
+          async () => this.messenger.discardDraft(dto.conversationId),
+          { allowDraftOwner: true },
+        ),
+    );
   }
 }
