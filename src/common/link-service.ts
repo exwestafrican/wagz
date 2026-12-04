@@ -25,7 +25,7 @@ export class LinkService {
     return `${this.siteUrl}/fahari/admin`;
   }
 
-  conversationUrl(workspaceCode: string, conversationId: number): string {
+  conversationUrl(workspaceCode: string): string {
     return `${this.siteUrl}/workspace/conversation?code=${workspaceCode}&conversationId=0&template=0`;
   }
 
