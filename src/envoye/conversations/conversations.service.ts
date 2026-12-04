@@ -62,7 +62,10 @@ export class ConversationsService {
       },
     });
 
-    const conversationUrl = this.linkService.conversationUrl(workspaceCode);
+    const conversationUrl = this.linkService.conversationUrl(
+      workspaceCode,
+      conversationId,
+    );
 
     const workspaceName = cleanWorkspaceName(workspace);
 

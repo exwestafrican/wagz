@@ -186,7 +186,10 @@ export class WorkspaceInviteService {
       },
     });
     const workspaceName = cleanWorkspaceName(workspace);
-    const workspaceUrl = this.linkService.welcomeUrl(workspaceCode, accepter.id);
+    const workspaceUrl = this.linkService.welcomeUrl(
+      workspaceCode,
+      accepter.id,
+    );
 
     const emailHtml = await render(
       React.createElement(InviteAcceptedNotificationTemplate, {

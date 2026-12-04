@@ -25,12 +25,12 @@ export class LinkService {
     return `${this.siteUrl}/fahari/admin`;
   }
 
-  conversationUrl(workspaceCode: string): string {
-    return `${this.siteUrl}/workspace/conversation?code=${workspaceCode}&conversationId=0&template=0`;
+  conversationUrl(workspaceCode: string, conversationId: number): string {
+    return `${this.siteUrl}/workspace/conversation?code=${workspaceCode}&conversationId=${conversationId}`;
   }
 
-  welcomeUrl(workspaceCode: string, teammateId: number): string {
-    return `${this.siteUrl}/welcome?code=${workspaceCode}&teammateId=${teammateId}`;
+  welcomeUrl(workspaceCode: string, recepientId: number): string {
+    return `${this.siteUrl}/welcome?code=${workspaceCode}&conversationId=0&template=0&recepientId=${recepientId}`;
   }
 
   private get siteUrl(): string {
