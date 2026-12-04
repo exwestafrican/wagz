@@ -3,6 +3,7 @@ enum ConversationStatus {
   FROZEN   @map("frozen")
   RESOLVED @map("resolved")
   CLOSED   @map("closed")
+  DRAFT    @map("draft")
 }
 
 model Conversation {
@@ -13,7 +14,7 @@ model Conversation {
   subject                  String?                   @db.VarChar(100)
   customerInfo             String?                   @db.VarChar(100)
   lastMessage              Int?
-  participantSignature     String?
+  participantSignature     String?                   @unique
   createdAt                DateTime                  @default(now())
   updatedAt                DateTime                  @updatedAt
   messages                 Message[]
