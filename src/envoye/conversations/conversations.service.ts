@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { notInDbError } from '@/common/error-type';
+import { ConversationStatus } from '@/generated/prisma/enums';
 import { Teammate } from '@/generated/prisma/client';
 import { render } from '@react-email/render';
 import NewMessageNotificationTemplate from '@/emails/templates/envoye/new-message-notification.template';
@@ -24,12 +25,28 @@ export class ConversationsService {
     conversationId: number,
     teammateId: number,
     action: () => Promise<T>,
+    options?: { allowDraftOwner?: boolean },
   ): Promise<T> {
     try {
-      await this.prisma.conversationParticipant.findFirstOrThrow({
+      const participant = await this.prisma.conversationParticipant.findFirstOrThrow({
         where: { conversationId, teammateId },
-        select: { id: true },
+        select: {
+          isOwner: true,
+          conversation: { select: { status: true } },
+        },
       });
+
+      // A draft is invisible on every generic endpoint (chat-history, send-text, etc.).
+      // Only send-draft and discard-draft opt in with { allowDraftOwner: true },
+      // and only the owner (the inviter) is allowed through even then.
+      if (participant.conversation.status === ConversationStatus.DRAFT) {
+        const ownerMayProceed =
+          options?.allowDraftOwner === true && participant.isOwner;
+        if (!ownerMayProceed) {
+          throw new NotFoundException();
+        }
+      }
+
       return action();
     } catch (error) {
       if (notInDbError(error)) {
@@ -96,7 +113,11 @@ export class ConversationsService {
   }
 
   participantSignature(workspaceCode: string, teammateIds: number[]) {
-    const sortedTeammateIDs = teammateIds.sort((a, b) => a - b); //ascending order
-    return [workspaceCode, ...sortedTeammateIDs].join(':');
+    const sorted = [...teammateIds].sort((a, b) => a - b); // ascending, non-mutating
+    return [workspaceCode, ...sorted].join(':'); // e.g. acme:4:9
+  }
+
+  welcomeDraftSignature(workspaceCode: string, teammateIds: number[]) {
+    return `draft:${this.participantSignature(workspaceCode, teammateIds)}`; // e.g. draft:acme:4:9
   }
 }
