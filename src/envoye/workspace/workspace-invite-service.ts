@@ -186,8 +186,10 @@ export class WorkspaceInviteService {
       },
     });
     const workspaceName = cleanWorkspaceName(workspace);
-    //TODO: Change url to route new conversation template page /workspace/:workspaceCode/conversations/:conversationId/template/:templateId
-    const workspaceUrl = this.linkService.loadWorkspaceUrl(workspaceCode);
+    const workspaceUrl = this.linkService.welcomeUrl(
+      workspaceCode,
+      accepter.id,
+    );
 
     const emailHtml = await render(
       React.createElement(InviteAcceptedNotificationTemplate, {
