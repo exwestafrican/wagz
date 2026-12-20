@@ -30,6 +30,16 @@ export type ImageDetails = {
 };
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+const PDF_SIGNATURE = Buffer.from('%PDF-');
+const DOCUMENT_IMAGE_FORMATS = ['jpeg', 'png'];
+
+export type ProcessedDocument = {
+  buffer: Buffer;
+  extension: string;
+  contentType: string;
+};
 
 export default class FileManager {
   logger = new Logger(FileManager.name);
@@ -69,6 +79,42 @@ export default class FileManager {
       default:
         throw new BadRequestException('Unsupported image format');
     }
+  }
+
+  private isPdf(fileBytes: Buffer): boolean {
+    return fileBytes.subarray(0, PDF_SIGNATURE.length).equals(PDF_SIGNATURE);
+  }
+
+  // Accepts a PDF, PNG or JPG. What the file is gets decided from its bytes, never from its name.
+  async validateAndProcessDocument(
+    fileBytes: Buffer,
+  ): Promise<ProcessedDocument> {
+    if (fileBytes.length > MAX_DOCUMENT_BYTES)
+      throw new BadRequestException('File exceeds 10 MB');
+
+    if (this.isPdf(fileBytes)) {
+      return {
+        buffer: fileBytes,
+        extension: 'pdf',
+        contentType: 'application/pdf',
+      };
+    }
+
+    let format: string | undefined;
+    try {
+      format = (await sharp(fileBytes, { failOn: 'error' }).metadata()).format;
+    } catch {
+      throw new BadRequestException('File must be a PDF, PNG or JPG');
+    }
+    if (!format || !DOCUMENT_IMAGE_FORMATS.includes(format))
+      throw new BadRequestException('File must be a PDF, PNG or JPG');
+
+    const processedImage = await this.validateAndProcessImage(fileBytes);
+    return {
+      buffer: processedImage.buffer,
+      extension: processedImage.extension,
+      contentType: SUPPORTED_FORMAT[format as 'jpeg' | 'png'].contentType,
+    };
   }
 
   withinSizeLimit(byteLength: number): boolean {

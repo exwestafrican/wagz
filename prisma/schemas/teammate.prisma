@@ -21,6 +21,11 @@ model Teammate {
   workspaceInvites         WorkspaceInvite[]
   conversationParticipants ConversationParticipant[]
   messages                 Message[]
+  submittedInvoices        Invoice[]                 @relation("InvoiceSubmittedBy")
+  approvedInvoices         Invoice[]                 @relation("InvoiceApprovedBy")
+  rejectedInvoices         Invoice[]                 @relation("InvoiceRejectedBy")
+  paidInvoices             Invoice[]                 @relation("InvoicePaidBy")
+  invoiceAttachments       InvoiceAttachment[]
 
   @@unique([workspaceCode, email])
   @@unique([workspaceCode, normalizedUsername])

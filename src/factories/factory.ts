@@ -3,6 +3,8 @@ import {
   ClientPickupDetail,
   CompanyProfile,
   FeatureFlag,
+  Invoice,
+  InvoiceAttachment,
   PreVerification,
   ReservedAccount,
   Teammate,
@@ -21,6 +23,10 @@ import { persistUser } from '@/factories/fahari/user.factory';
 import { persistBooking } from '@/factories/fahari/booking.factory';
 import { persistClientPickupDetail } from '@/factories/fahari/client-pickup-detail.factory';
 import { persistReservedAccount } from '@/factories/fahari/reserved-account.factory';
+import {
+  persistInvoice,
+  persistInvoiceAttachment,
+} from '@/factories/invoice.factory';
 
 export interface PersistStrategy {
   persist: <T>(strategy: string, buildObject: () => T) => Promise<T>;
@@ -74,6 +80,17 @@ function createPersistStrategy(prismaService: PrismaService): PersistStrategy {
           await persistClientPickupDetail(
             prismaService,
             obj as ClientPickupDetail,
+          );
+          return obj;
+        }
+        case 'invoice': {
+          await persistInvoice(prismaService, obj as Invoice);
+          return obj;
+        }
+        case 'invoiceAttachment': {
+          await persistInvoiceAttachment(
+            prismaService,
+            obj as InvoiceAttachment,
           );
           return obj;
         }
