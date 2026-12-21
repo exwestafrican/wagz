@@ -14,6 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsNotDisposableEmail } from '@/common/validators/is-not-disposable-email.decorator';
+import { IsValidIANATimezoneConstraint } from '@/common/validators/is-valid-iana-timezone';
 import { IsValidPhoneNumberConstraint } from '@/common/validators/is-valid-phone-number';
 
 export class RideRequestPhoneNumberDto {
@@ -122,4 +123,17 @@ export class CreateRideRequestDto {
   @Type(() => RideRequestPhoneNumberDto)
   @Validate(IsValidPhoneNumberConstraint)
   phoneNumber: RideRequestPhoneNumberDto;
+
+  @ApiProperty({
+    description:
+      'IANA timezone of the guest, such as Africa/Lagos. Defaults to Africa/Lagos when omitted.',
+    example: 'Africa/Lagos',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  @Validate(IsValidIANATimezoneConstraint)
+  timezone?: string;
 }

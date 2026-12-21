@@ -65,6 +65,7 @@ export class RideRequestService {
         nationalNumber: createRideRequestDto.phoneNumber.nationalNumber,
         currency: 'NGN',
         minorAmount: quotedAmount,
+        timezone: createRideRequestDto.timezone ?? 'Africa/Lagos',
         state: RideRequestState.PENDING,
       },
     });
