@@ -198,7 +198,7 @@ describe('BookingController', () => {
         currency: 'NGN',
         experienceCode: 'araiye',
         numberOfPassengers: 1,
-        timezone: null,
+        timezone: 'Africa/Lagos',
       });
       expect(rideRequest).not.toHaveProperty('minorAmount');
       expect(rideRequest).not.toHaveProperty('email');
@@ -216,7 +216,7 @@ describe('BookingController', () => {
         countryCallingCode: '+234',
         nationalNumber: '8031234567',
         tripType: TripType.ROUND_TRIP,
-        timezone: null,
+        timezone: 'Africa/Lagos',
       });
       expect(await prismaService.booking.count()).toBe(0);
 
@@ -256,10 +256,9 @@ describe('BookingController', () => {
       });
     });
 
-    it('stores and returns the guest timezone when one is sent', async () => {
-      const rideRequest = await bookingController.createRideRequest(
-        araIyeRoundTrip({ timezone: 'Africa/Lagos' }),
-      );
+    it('defaults the timezone to Africa/Lagos when it is omitted', async () => {
+      const rideRequest =
+        await bookingController.createRideRequest(araIyeRoundTrip());
 
       expect(rideRequest).toMatchObject({ timezone: 'Africa/Lagos' });
       expect(
@@ -267,6 +266,19 @@ describe('BookingController', () => {
           where: { id: rideRequest.id },
         }),
       ).toMatchObject({ timezone: 'Africa/Lagos' });
+    });
+
+    it('stores and returns the guest timezone when one is sent', async () => {
+      const rideRequest = await bookingController.createRideRequest(
+        araIyeRoundTrip({ timezone: 'Europe/Dublin' }),
+      );
+
+      expect(rideRequest).toMatchObject({ timezone: 'Europe/Dublin' });
+      expect(
+        await prismaService.rideRequest.findFirst({
+          where: { id: rideRequest.id },
+        }),
+      ).toMatchObject({ timezone: 'Europe/Dublin' });
     });
 
     it('stores a ride request without a nearest landmark', async () => {

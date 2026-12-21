@@ -125,7 +125,8 @@ export class CreateRideRequestDto {
   phoneNumber: RideRequestPhoneNumberDto;
 
   @ApiProperty({
-    description: 'IANA timezone of the guest, such as Africa/Lagos',
+    description:
+      'IANA timezone of the guest, such as Africa/Lagos. Defaults to Africa/Lagos when omitted.',
     example: 'Africa/Lagos',
     required: false,
   })
