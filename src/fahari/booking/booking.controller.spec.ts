@@ -198,6 +198,7 @@ describe('BookingController', () => {
         currency: 'NGN',
         experienceCode: 'araiye',
         numberOfPassengers: 1,
+        timezone: null,
       });
       expect(rideRequest).not.toHaveProperty('minorAmount');
       expect(rideRequest).not.toHaveProperty('email');
@@ -215,6 +216,7 @@ describe('BookingController', () => {
         countryCallingCode: '+234',
         nationalNumber: '8031234567',
         tripType: TripType.ROUND_TRIP,
+        timezone: null,
       });
       expect(await prismaService.booking.count()).toBe(0);
 
@@ -252,6 +254,19 @@ describe('BookingController', () => {
         tripType: TripType.ONE_WAY,
         departureDateTime: null,
       });
+    });
+
+    it('stores and returns the guest timezone when one is sent', async () => {
+      const rideRequest = await bookingController.createRideRequest(
+        araIyeRoundTrip({ timezone: 'Africa/Lagos' }),
+      );
+
+      expect(rideRequest).toMatchObject({ timezone: 'Africa/Lagos' });
+      expect(
+        await prismaService.rideRequest.findFirst({
+          where: { id: rideRequest.id },
+        }),
+      ).toMatchObject({ timezone: 'Africa/Lagos' });
     });
 
     it('stores a ride request without a nearest landmark', async () => {
@@ -312,6 +327,31 @@ describe('BookingController', () => {
       const errors = await validate(rideRequest);
 
       expect(errors.map((error) => error.property)).toContain('phoneNumber');
+    });
+
+    it('accepts a ride request when timezone is omitted', async () => {
+      const rideRequest = araIyeRoundTrip();
+      delete rideRequest.timezone;
+
+      const errors = await validate(rideRequest);
+
+      expect(errors.map((error) => error.property)).not.toContain('timezone');
+    });
+
+    it('accepts a valid IANA timezone', async () => {
+      const rideRequest = araIyeRoundTrip({ timezone: 'Africa/Lagos' });
+
+      const errors = await validate(rideRequest);
+
+      expect(errors.map((error) => error.property)).not.toContain('timezone');
+    });
+
+    it('rejects an invalid timezone', async () => {
+      const rideRequest = araIyeRoundTrip({ timezone: 'Invalid/Timezone' });
+
+      const errors = await validate(rideRequest);
+
+      expect(errors.map((error) => error.property)).toContain('timezone');
     });
   });
 });
