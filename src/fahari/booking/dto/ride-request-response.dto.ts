@@ -35,11 +35,11 @@ export class RideRequestResponseDto {
   departureDateTime: Date | null;
 
   @ApiProperty({
-    description: 'IANA timezone of the guest. Null when the client omitted it.',
+    description:
+      'IANA timezone of the guest. Defaults to Africa/Lagos when omitted.',
     example: 'Africa/Lagos',
-    nullable: true,
   })
-  timezone: string | null;
+  timezone: string;
 }
 
 export function toRideRequestResponse(
