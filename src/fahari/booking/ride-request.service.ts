@@ -8,6 +8,7 @@ import {
   RideRequestResponseDto,
   toRideRequestResponse,
 } from '@/fahari/booking/dto/ride-request-response.dto';
+import { rideDateTimeToUtc } from '@/fahari/booking/ride-date-time';
 import Queue from '@/scheduler/queue';
 import TaskQueue from '@/scheduler/tasks';
 import RideRequestParams from '@/scheduler/params/ride-request.params';
@@ -25,11 +26,17 @@ export class RideRequestService {
   async create(
     createRideRequestDto: CreateRideRequestDto,
   ): Promise<RideRequestResponseDto> {
-    const departureDateTime = createRideRequestDto.departureDateTime;
+    const timezone = createRideRequestDto.timezone;
+    const pickupDateTime = rideDateTimeToUtc(
+      createRideRequestDto.pickupDateTime,
+      timezone,
+    );
+    const departureDateTime = createRideRequestDto.departureDateTime
+      ? rideDateTimeToUtc(createRideRequestDto.departureDateTime, timezone)
+      : undefined;
     if (
       departureDateTime &&
-      departureDateTime.getTime() <=
-        createRideRequestDto.pickupDateTime.getTime()
+      departureDateTime.getTime() <= pickupDateTime.getTime()
     ) {
       throw new BadRequestException('departure must be after pickup');
     }
@@ -46,8 +53,9 @@ export class RideRequestService {
 
     const quotedAmount = this.chauffeurFare.amount(
       client,
-      createRideRequestDto.pickupDateTime,
+      pickupDateTime,
       departureDateTime,
+      timezone,
     );
     const rideRequest = await this.prismaService.rideRequest.create({
       data: {
@@ -55,7 +63,7 @@ export class RideRequestService {
         numberOfPassengers: createRideRequestDto.numberOfPassengers,
         pickupLocation: createRideRequestDto.pickupLocation,
         nearestLandmark: createRideRequestDto.nearestLandmark,
-        pickupDateTime: createRideRequestDto.pickupDateTime,
+        pickupDateTime,
         departureDateTime: departureDateTime ?? null,
         tripType,
         firstName: createRideRequestDto.firstName,
@@ -65,7 +73,7 @@ export class RideRequestService {
         nationalNumber: createRideRequestDto.phoneNumber.nationalNumber,
         currency: 'NGN',
         minorAmount: quotedAmount,
-        timezone: createRideRequestDto.timezone ?? 'Africa/Lagos',
+        timezone,
         state: RideRequestState.PENDING,
       },
     });
