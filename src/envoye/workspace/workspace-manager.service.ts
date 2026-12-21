@@ -12,6 +12,8 @@ import {
 import { PrismaService } from '@/prisma/prisma.service';
 import { generate } from 'generate-password';
 import { Workspace } from '@/envoye/workspace/dto/workspace-response.dto';
+import { MyWorkspace } from '@/envoye/workspace/dto/my-workspace-response.dto';
+import { TeammateStatus, WorkspaceStatus } from '@/generated/prisma/enums';
 import { WorkspaceDetails } from '@/envoye/workspace/domain/workspace-details';
 import { PointOfContact } from '@/envoye/workspace/domain/point-of-contact';
 import { PostSetupStep } from '@/envoye/workspace/steps/postsetup-step';
@@ -117,6 +119,27 @@ export class WorkspaceManager {
       status: workspace.status,
       name: workspace.name,
     };
+  }
+
+  async listForMember(email: string): Promise<MyWorkspace[]> {
+    const workspaces = await this.prismaService.workspace.findMany({
+      where: {
+        status: WorkspaceStatus.ACTIVE,
+        teammates: { some: { email, status: TeammateStatus.ACTIVE } },
+      },
+      include: {
+        _count: {
+          select: { teammates: { where: { status: TeammateStatus.ACTIVE } } },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+    return workspaces.map((workspace) => ({
+      code: workspace.code,
+      status: workspace.status,
+      name: workspace.name,
+      memberCount: workspace._count.teammates,
+    }));
   }
 
   async listApps(): Promise<PrismaWorkspace[]> {
