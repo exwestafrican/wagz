@@ -134,6 +134,7 @@ function araIyeRideRequest(overrides: Partial<RideRequest> = {}): RideRequest {
     nationalNumber: '8031234567',
     currency: 'NGN',
     minorAmount: 8_824_500,
+    timezone: 'Africa/Lagos',
     state: RideRequestState.PENDING,
     createdAt: new Date('2026-11-01T09:00:00.000Z'),
     updatedAt: new Date('2026-11-01T09:00:00.000Z'),
