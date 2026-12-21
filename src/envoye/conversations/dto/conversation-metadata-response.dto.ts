@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { ConversationStatus } from '@/generated/prisma/enums';
 
 export class ConversationMetadataResponseDto {
   @ApiProperty({ description: 'Conversation ID', example: 123 })
@@ -13,4 +14,11 @@ export class ConversationMetadataResponseDto {
     type: [Number],
   })
   participantIds: number[];
+
+  @ApiProperty({
+    enum: ConversationStatus,
+    description:
+      'Current status of the conversation. A "draft" row is only returned to the inviter (owner); the new teammate never sees it.',
+  })
+  status: ConversationStatus;
 }
