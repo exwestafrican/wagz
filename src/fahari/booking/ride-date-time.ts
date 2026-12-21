@@ -4,14 +4,6 @@ import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
 
 export const DEFAULT_RIDE_TIMEZONE = 'Africa/Lagos';
 
-export function isRideDateTime(value: unknown): value is string {
-  if (typeof value !== 'string' || !value.includes('T')) {
-    return false;
-  }
-
-  return isValid(parseISO(value));
-}
-
 export function rideDateTimeToUtc(
   rideDateTime: string,
   timeZone: string,

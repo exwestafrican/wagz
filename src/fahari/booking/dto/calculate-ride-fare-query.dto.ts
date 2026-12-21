@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -7,7 +8,6 @@ import {
   Validate,
 } from 'class-validator';
 import { IsValidIANATimezoneConstraint } from '@/common/validators/is-valid-iana-timezone';
-import { IsRideDateTimeConstraint } from '@/fahari/booking/validators/is-ride-date-time';
 
 export class CalculateRideFareQueryDto {
   @ApiProperty({ description: 'Client code', example: 'araiye' })
@@ -24,7 +24,7 @@ export class CalculateRideFareQueryDto {
   })
   @IsString()
   @IsNotEmpty()
-  @Validate(IsRideDateTimeConstraint)
+  @IsISO8601({ strict: true })
   pickupDateTime: string;
 
   @ApiProperty({
@@ -37,7 +37,7 @@ export class CalculateRideFareQueryDto {
   })
   @IsOptional()
   @IsString()
-  @Validate(IsRideDateTimeConstraint)
+  @IsISO8601({ strict: true })
   returnDateTime?: string;
 
   @ApiProperty({

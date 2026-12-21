@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsInt,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -15,7 +16,6 @@ import {
 import { IsNotDisposableEmail } from '@/common/validators/is-not-disposable-email.decorator';
 import { IsValidIANATimezoneConstraint } from '@/common/validators/is-valid-iana-timezone';
 import { IsValidPhoneNumberConstraint } from '@/common/validators/is-valid-phone-number';
-import { IsRideDateTimeConstraint } from '@/fahari/booking/validators/is-ride-date-time';
 
 export class RideRequestPhoneNumberDto {
   @ApiProperty({
@@ -83,7 +83,7 @@ export class CreateRideRequestDto {
   })
   @IsString()
   @IsNotEmpty()
-  @Validate(IsRideDateTimeConstraint)
+  @IsISO8601({ strict: true })
   pickupDateTime: string;
 
   @ApiProperty({
@@ -96,7 +96,7 @@ export class CreateRideRequestDto {
   })
   @IsOptional()
   @IsString()
-  @Validate(IsRideDateTimeConstraint)
+  @IsISO8601({ strict: true })
   departureDateTime?: string;
 
   @ApiProperty({ description: 'Guest first name', example: 'Amara' })
