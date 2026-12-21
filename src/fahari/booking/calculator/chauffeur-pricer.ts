@@ -1,17 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
 import { ChauffeurClient } from '@/fahari/booking/ride-booking/ride-booking.config';
 import { toKobo } from '@/fahari/booking/money';
-import {
-  DEFAULT_RIDE_TIMEZONE,
-  differenceInCalendarDaysInTimeZone,
-} from '@/fahari/booking/ride-date-time';
+import { differenceInCalendarDaysInTimeZone } from '@/fahari/booking/ride-date-time';
 
 export default class ChauffeurFare {
   amount(
     client: ChauffeurClient,
     pickupDateTime: Date,
-    returnDateTime?: Date,
-    timeZone: string = DEFAULT_RIDE_TIMEZONE,
+    returnDateTime: Date | undefined,
+    timeZone: string,
   ) {
     //TODO: later we can take in car-code or dynamically figure out the car
     const defaultVehicle = client.vehicles.at(0);

@@ -2,8 +2,6 @@ import { BadRequestException } from '@nestjs/common';
 import { tz } from '@date-fns/tz';
 import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
 
-export const DEFAULT_RIDE_TIMEZONE = 'Africa/Lagos';
-
 export function rideDateTimeToUtc(
   rideDateTime: string,
   timeZone: string,

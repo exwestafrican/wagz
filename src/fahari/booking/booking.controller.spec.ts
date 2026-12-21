@@ -22,6 +22,7 @@ import { RideRequestService } from '@/fahari/booking/ride-request.service';
 import { ResortLineItemPricer } from '@/fahari/booking/calculator/resort-line-item-pricer';
 import ChauffeurFare from '@/fahari/booking/calculator/chauffeur-pricer';
 import { CreateRideRequestDto } from '@/fahari/booking/dto/create-ride-request.dto';
+import { CalculateRideFareQueryDto } from '@/fahari/booking/dto/calculate-ride-fare-query.dto';
 import Queue from '@/scheduler/queue';
 import TaskQueue from '@/scheduler/tasks';
 import { UnavailablePlacesClient } from '@/fahari/booking/places/unavailable-places.client';
@@ -153,6 +154,7 @@ describe('BookingController', () => {
         bookingController.calculateRideFare({
           clientCode: 'araiye',
           pickupDateTime: '2026-10-21T14:00:00.000Z',
+          timezone: 'Africa/Lagos',
         }),
       ).toEqual({ amount: '69660.00' });
     });
@@ -163,6 +165,7 @@ describe('BookingController', () => {
           clientCode: 'araiye',
           pickupDateTime: '2026-10-21T14:00:00.000Z',
           returnDateTime: '2026-10-21T22:00:00.000Z',
+          timezone: 'Africa/Lagos',
         }),
       ).toEqual({ amount: '69660.00' });
     });
@@ -173,6 +176,7 @@ describe('BookingController', () => {
           clientCode: 'araiye',
           pickupDateTime: '2026-10-21T14:00:00.000Z',
           returnDateTime: '2026-10-22T10:00:00.000Z',
+          timezone: 'Africa/Lagos',
         }),
       ).toEqual({ amount: '88245.00' });
     });
@@ -183,6 +187,7 @@ describe('BookingController', () => {
           clientCode: 'missing-client',
           pickupDateTime: '2026-02-15T17:30:00.000Z',
           returnDateTime: '2026-02-16T17:30:00.000Z',
+          timezone: 'Africa/Lagos',
         }),
       ).toThrow(NotFoundException);
     });
@@ -196,6 +201,18 @@ describe('BookingController', () => {
           timezone: 'Africa/Lagos',
         }),
       ).toEqual({ amount: '69660.00' });
+    });
+
+    it('rejects a fare lookup when timezone is omitted', async () => {
+      const araIyeFareQuery = plainToInstance(CalculateRideFareQueryDto, {
+        clientCode: 'araiye',
+        pickupDateTime: '2026-10-21T14:00:00.000Z',
+        returnDateTime: '2026-10-21T22:00:00.000Z',
+      });
+
+      const errors = await validate(araIyeFareQuery);
+
+      expect(errors.map((error) => error.property)).toContain('timezone');
     });
   });
 
