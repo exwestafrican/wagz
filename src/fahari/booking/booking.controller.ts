@@ -30,6 +30,10 @@ import { CalculateRideFareQueryDto } from '@/fahari/booking/dto/calculate-ride-f
 import { GetChauffeurClientQueryDto } from '@/fahari/booking/dto/get-chauffeur-client-query.dto';
 import ChauffeurFare from '@/fahari/booking/calculator/chauffeur-pricer';
 import {
+  DEFAULT_RIDE_TIMEZONE,
+  rideDateTimeToUtc,
+} from '@/fahari/booking/ride-date-time';
+import {
   getChauffeurClients,
   getClientDetails,
   getClientDetailsOrThrow,
@@ -109,12 +113,18 @@ export class BookingController {
   @HttpCode(HttpStatus.OK)
   calculateRideFare(@Query() query: CalculateRideFareQueryDto) {
     const client = getClientDetailsOrThrow(query.clientCode);
+    const timezone = query.timezone ?? DEFAULT_RIDE_TIMEZONE;
+    const pickupDateTime = rideDateTimeToUtc(query.pickupDateTime, timezone);
+    const returnDateTime = query.returnDateTime
+      ? rideDateTimeToUtc(query.returnDateTime, timezone)
+      : undefined;
     return {
       amount: formatMinorAmount(
         this.chauffeurFare.amount(
           client,
-          query.pickupDateTime,
-          query.returnDateTime,
+          pickupDateTime,
+          returnDateTime,
+          timezone,
         ),
       ),
     };

@@ -34,8 +34,8 @@ function araIyeRoundTrip(
     numberOfPassengers: 1,
     pickupLocation: '12 Admiralty Way, Lekki',
     nearestLandmark: 'Opposite Shoprite',
-    pickupDateTime: new Date('2026-10-21T14:00:00.000Z'),
-    departureDateTime: new Date('2026-10-22T10:00:00.000Z'),
+    pickupDateTime: '2026-10-21T14:00:00.000Z',
+    departureDateTime: '2026-10-22T10:00:00.000Z',
     firstName: 'Amara',
     lastName: 'Okafor',
     email: 'guest@example.com',
@@ -151,7 +151,7 @@ describe('BookingController', () => {
       expect(
         bookingController.calculateRideFare({
           clientCode: 'araiye',
-          pickupDateTime: new Date('2026-10-21T14:00:00.000Z'),
+          pickupDateTime: '2026-10-21T14:00:00.000Z',
         }),
       ).toEqual({ amount: '69660.00' });
     });
@@ -160,8 +160,8 @@ describe('BookingController', () => {
       expect(
         bookingController.calculateRideFare({
           clientCode: 'araiye',
-          pickupDateTime: new Date('2026-10-21T14:00:00.000Z'),
-          returnDateTime: new Date('2026-10-21T22:00:00.000Z'),
+          pickupDateTime: '2026-10-21T14:00:00.000Z',
+          returnDateTime: '2026-10-21T22:00:00.000Z',
         }),
       ).toEqual({ amount: '69660.00' });
     });
@@ -170,8 +170,8 @@ describe('BookingController', () => {
       expect(
         bookingController.calculateRideFare({
           clientCode: 'araiye',
-          pickupDateTime: new Date('2026-10-21T14:00:00.000Z'),
-          returnDateTime: new Date('2026-10-22T10:00:00.000Z'),
+          pickupDateTime: '2026-10-21T14:00:00.000Z',
+          returnDateTime: '2026-10-22T10:00:00.000Z',
         }),
       ).toEqual({ amount: '88245.00' });
     });
@@ -180,10 +180,21 @@ describe('BookingController', () => {
       expect(() =>
         bookingController.calculateRideFare({
           clientCode: 'missing-client',
-          pickupDateTime: new Date(Date.UTC(2026, 1, 15, 17, 30, 0, 0)),
-          returnDateTime: new Date(Date.UTC(2026, 1, 16, 17, 30, 0, 0)),
+          pickupDateTime: '2026-02-15T17:30:00.000Z',
+          returnDateTime: '2026-02-16T17:30:00.000Z',
         }),
       ).toThrow(NotFoundException);
+    });
+
+    it('returns one-day pricing for pickup at 00:00 WAT and departure later the same Lagos day', () => {
+      expect(
+        bookingController.calculateRideFare({
+          clientCode: 'araiye',
+          pickupDateTime: '2026-12-26T00:00:00',
+          returnDateTime: '2026-12-26T14:00:00',
+          timezone: 'Africa/Lagos',
+        }),
+      ).toEqual({ amount: '69660.00' });
     });
   });
 
@@ -268,6 +279,67 @@ describe('BookingController', () => {
       ).toMatchObject({ timezone: 'Africa/Lagos' });
     });
 
+    it('prices pickup at 00:00 WAT and departure later the same Lagos day as one day', async () => {
+      const rideRequest = await bookingController.createRideRequest(
+        araIyeRoundTrip({
+          pickupDateTime: '2026-12-26T00:00:00',
+          departureDateTime: '2026-12-26T14:00:00',
+          timezone: 'Africa/Lagos',
+        }),
+      );
+
+      expect(rideRequest).toMatchObject({
+        amount: '69660.00',
+        timezone: 'Africa/Lagos',
+      });
+      expect(
+        await prismaService.rideRequest.findFirst({
+          where: { id: rideRequest.id },
+        }),
+      ).toMatchObject({
+        pickupDateTime: new Date('2026-12-25T23:00:00.000Z'),
+        departureDateTime: new Date('2026-12-26T13:00:00.000Z'),
+        timezone: 'Africa/Lagos',
+        minorAmount: 6_966_000,
+      });
+    });
+
+    it('stores picked Lagos times as UTC and keeps UTC instants from existing clients', async () => {
+      const pickedLagosRideRequest = await bookingController.createRideRequest(
+        araIyeRoundTrip({
+          pickupDateTime: '2026-10-21T15:00:00',
+          departureDateTime: '2026-10-22T11:00:00',
+          timezone: 'Africa/Lagos',
+        }),
+      );
+      const utcRideRequest = await bookingController.createRideRequest(
+        araIyeRoundTrip({
+          pickupDateTime: '2026-10-21T14:00:00.000Z',
+          departureDateTime: '2026-10-22T10:00:00.000Z',
+          timezone: 'Africa/Lagos',
+        }),
+      );
+
+      expect(
+        await prismaService.rideRequest.findFirst({
+          where: { id: pickedLagosRideRequest.id },
+        }),
+      ).toMatchObject({
+        pickupDateTime: new Date('2026-10-21T14:00:00.000Z'),
+        departureDateTime: new Date('2026-10-22T10:00:00.000Z'),
+        timezone: 'Africa/Lagos',
+      });
+      expect(
+        await prismaService.rideRequest.findFirst({
+          where: { id: utcRideRequest.id },
+        }),
+      ).toMatchObject({
+        pickupDateTime: new Date('2026-10-21T14:00:00.000Z'),
+        departureDateTime: new Date('2026-10-22T10:00:00.000Z'),
+        timezone: 'Africa/Lagos',
+      });
+    });
+
     it('stores and returns the guest timezone when one is sent', async () => {
       const rideRequest = await bookingController.createRideRequest(
         araIyeRoundTrip({ timezone: 'Europe/Dublin' }),
@@ -308,8 +380,8 @@ describe('BookingController', () => {
       await expect(
         bookingController.createRideRequest(
           araIyeRoundTrip({
-            pickupDateTime: new Date('2026-10-22T10:00:00.000Z'),
-            departureDateTime: new Date('2026-10-21T14:00:00.000Z'),
+            pickupDateTime: '2026-10-22T10:00:00.000Z',
+            departureDateTime: '2026-10-21T14:00:00.000Z',
           }),
         ),
       ).rejects.toThrow(BadRequestException);
@@ -348,6 +420,23 @@ describe('BookingController', () => {
       const errors = await validate(rideRequest);
 
       expect(errors.map((error) => error.property)).not.toContain('timezone');
+    });
+
+    it('accepts a picked local date-time without an offset', async () => {
+      const rideRequest = araIyeRoundTrip({
+        pickupDateTime: '2026-12-26T00:00:00',
+        departureDateTime: '2026-12-26T14:00:00',
+        timezone: 'Africa/Lagos',
+      });
+
+      const errors = await validate(rideRequest);
+
+      expect(errors.map((error) => error.property)).not.toContain(
+        'pickupDateTime',
+      );
+      expect(errors.map((error) => error.property)).not.toContain(
+        'departureDateTime',
+      );
     });
 
     it('accepts a valid IANA timezone', async () => {

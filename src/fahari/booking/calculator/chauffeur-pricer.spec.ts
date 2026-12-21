@@ -41,6 +41,17 @@ describe('ChauffeurFare', () => {
     ).toBe(7_500_000);
   });
 
+  it('prices pickup at 00:00 WAT and departure later the same Lagos day as one day', () => {
+    expect(
+      chauffeurFare.amount(
+        araIye,
+        new Date('2026-12-25T23:00:00.000Z'),
+        new Date('2026-12-26T13:00:00.000Z'),
+        'Africa/Lagos',
+      ),
+    ).toBe(6_966_000);
+  });
+
   it('throws when the return day is before the pickup day', () => {
     expect(() =>
       chauffeurFare.amount(
