@@ -128,14 +128,12 @@ export class CreateRideRequestDto {
 
   @ApiProperty({
     description:
-      'IANA timezone used to read picked local date-times and to count calendar days. Defaults to Africa/Lagos when omitted.',
+      'IANA timezone used to read picked local date-times and to count calendar days.',
     example: 'Africa/Lagos',
-    required: false,
   })
-  @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
   @Validate(IsValidIANATimezoneConstraint)
-  timezone?: string;
+  timezone: string;
 }

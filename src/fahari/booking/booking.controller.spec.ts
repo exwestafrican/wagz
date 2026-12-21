@@ -43,6 +43,7 @@ function araIyeRoundTrip(
       countryCallingCode: '+234',
       nationalNumber: '8031234567',
     },
+    timezone: 'Africa/Lagos',
     ...overrides,
   });
 }
@@ -267,9 +268,10 @@ describe('BookingController', () => {
       });
     });
 
-    it('defaults the timezone to Africa/Lagos when it is omitted', async () => {
-      const rideRequest =
-        await bookingController.createRideRequest(araIyeRoundTrip());
+    it('stores the sent timezone on the ride request', async () => {
+      const rideRequest = await bookingController.createRideRequest(
+        araIyeRoundTrip({ timezone: 'Africa/Lagos' }),
+      );
 
       expect(rideRequest).toMatchObject({ timezone: 'Africa/Lagos' });
       expect(
@@ -413,13 +415,17 @@ describe('BookingController', () => {
       expect(errors.map((error) => error.property)).toContain('phoneNumber');
     });
 
-    it('accepts a ride request when timezone is omitted', async () => {
-      const rideRequest = araIyeRoundTrip();
-      delete rideRequest.timezone;
+    it('rejects a ride request when timezone is omitted', async () => {
+      const rideRequestWithoutTimezone = {
+        ...araIyeRoundTrip(),
+        timezone: undefined,
+      };
 
-      const errors = await validate(rideRequest);
+      const errors = await validate(
+        plainToInstance(CreateRideRequestDto, rideRequestWithoutTimezone),
+      );
 
-      expect(errors.map((error) => error.property)).not.toContain('timezone');
+      expect(errors.map((error) => error.property)).toContain('timezone');
     });
 
     it('accepts a picked local date-time without an offset', async () => {

@@ -8,10 +8,7 @@ import {
   RideRequestResponseDto,
   toRideRequestResponse,
 } from '@/fahari/booking/dto/ride-request-response.dto';
-import {
-  DEFAULT_RIDE_TIMEZONE,
-  rideDateTimeToUtc,
-} from '@/fahari/booking/ride-date-time';
+import { rideDateTimeToUtc } from '@/fahari/booking/ride-date-time';
 import Queue from '@/scheduler/queue';
 import TaskQueue from '@/scheduler/tasks';
 import RideRequestParams from '@/scheduler/params/ride-request.params';
@@ -29,7 +26,7 @@ export class RideRequestService {
   async create(
     createRideRequestDto: CreateRideRequestDto,
   ): Promise<RideRequestResponseDto> {
-    const timezone = createRideRequestDto.timezone ?? DEFAULT_RIDE_TIMEZONE;
+    const timezone = createRideRequestDto.timezone;
     const pickupDateTime = rideDateTimeToUtc(
       createRideRequestDto.pickupDateTime,
       timezone,
