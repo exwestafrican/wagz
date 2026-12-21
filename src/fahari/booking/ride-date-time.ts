@@ -1,0 +1,27 @@
+import { BadRequestException } from '@nestjs/common';
+import { tz } from '@date-fns/tz';
+import { differenceInCalendarDays, isValid, parseISO } from 'date-fns';
+
+export function rideDateTimeToUtc(
+  rideDateTime: string,
+  timeZone: string,
+): Date {
+  const parsedRideDateTime = parseISO(rideDateTime, { in: tz(timeZone) });
+  if (!isValid(parsedRideDateTime)) {
+    throw new BadRequestException(
+      'ride date-time must be an ISO date-time, with or without a UTC offset',
+    );
+  }
+
+  return new Date(parsedRideDateTime.getTime());
+}
+
+export function differenceInCalendarDaysInTimeZone(
+  laterDateTime: Date,
+  earlierDateTime: Date,
+  timeZone: string,
+): number {
+  return differenceInCalendarDays(laterDateTime, earlierDateTime, {
+    in: tz(timeZone),
+  });
+}
