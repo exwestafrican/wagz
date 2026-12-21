@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { differenceInCalendarDays } from 'date-fns';
 import { ChauffeurClient } from '@/fahari/booking/ride-booking/ride-booking.config';
 import { toKobo } from '@/fahari/booking/money';
+import { calendarDayInNigeria } from '@/fahari/booking/nigeria-time';
 
 export default class ChauffeurFare {
   amount(client: ChauffeurClient, pickupDateTime: Date, returnDateTime?: Date) {
@@ -14,8 +15,8 @@ export default class ChauffeurFare {
     }
 
     const daysUntilReturn = differenceInCalendarDays(
-      returnDateTime,
-      pickupDateTime,
+      calendarDayInNigeria(returnDateTime),
+      calendarDayInNigeria(pickupDateTime),
     );
     if (daysUntilReturn < 0) {
       throw new BadRequestException('return must be on or after pickup');

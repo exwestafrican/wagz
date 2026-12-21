@@ -41,6 +41,40 @@ describe('ChauffeurFare', () => {
     ).toBe(7_500_000);
   });
 
+  it('counts a return at 5pm as the same day when the guest device is far west of Nigeria', () => {
+    // 25 Dec 11:00 and 17:00 in Nigeria, which a US Pacific device used to send
+    // as 19:00 UTC on the 25th and 01:00 UTC on the 26th.
+    expect(
+      chauffeurFare.amount(
+        araIye,
+        new Date('2026-12-25T10:00:00.000Z'),
+        new Date('2026-12-25T16:00:00.000Z'),
+      ),
+    ).toBe(6_966_000);
+  });
+
+  it('prices a pickup just after midnight in Nigeria with a return that day at the same-day price', () => {
+    // 25 Dec 00:30 in Nigeria is still 24 Dec in UTC.
+    expect(
+      chauffeurFare.amount(
+        araIye,
+        new Date('2026-12-24T23:30:00.000Z'),
+        new Date('2026-12-25T16:00:00.000Z'),
+      ),
+    ).toBe(6_966_000);
+  });
+
+  it('prices a return just after midnight in Nigeria at the multi-day price', () => {
+    // 25 Dec 23:00 and 26 Dec 00:30 in Nigeria are both 25 Dec in UTC.
+    expect(
+      chauffeurFare.amount(
+        araIye,
+        new Date('2026-12-25T22:00:00.000Z'),
+        new Date('2026-12-25T23:30:00.000Z'),
+      ),
+    ).toBe(8_824_500);
+  });
+
   it('throws when the return day is before the pickup day', () => {
     expect(() =>
       chauffeurFare.amount(
