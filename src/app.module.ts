@@ -25,6 +25,7 @@ import { BookingModule } from '@/fahari/booking/booking.module';
 import { UploadsModule } from '@/fahari/uploads/uploads.module';
 import SchedulerModule from '@/scheduler/scheduler.module';
 import { StorageModule } from '@/storage/storage.module';
+import { BarnExpressInterestModule } from '@/barn/express-interest/express-interest.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { StorageModule } from '@/storage/storage.module';
     UploadsModule,
     SchedulerModule,
     StorageModule,
+    BarnExpressInterestModule,
   ],
   controllers: [AppController],
   providers: [AppService],
