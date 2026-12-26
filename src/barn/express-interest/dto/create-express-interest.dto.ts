@@ -15,8 +15,8 @@ import { PhoneNumberDto } from '@/common/dto/phone-number.dto';
 import { IsValidEmail } from '@/common/validators/is-valid-email';
 import { IsValidPhoneNumberConstraint } from '@/common/validators/is-valid-phone-number';
 import {
-  ExpressInterestResidenceCode,
   IncomeSource,
+  LivedWithOthersBefore,
   MonthlyIncomeBand,
   MoveInTiming,
   StayLength,
@@ -37,14 +37,6 @@ export class ExpressInterestPhoneDto extends PhoneNumberDto {
 }
 
 export class CreateExpressInterestDto {
-  @ApiProperty({
-    description: 'Residence the person is asking about',
-    enum: ExpressInterestResidenceCode,
-    example: ExpressInterestResidenceCode.IROKO,
-  })
-  @IsEnum(ExpressInterestResidenceCode)
-  code: ExpressInterestResidenceCode;
-
   @ApiProperty({ description: 'Full name', example: 'Amara Okafor' })
   @IsString()
   @IsNotEmpty()
@@ -99,26 +91,16 @@ export class CreateExpressInterestDto {
 
   @ApiProperty({
     description: 'Whether the person has lived with other people before',
-    example: true,
+    enum: LivedWithOthersBefore,
+    example: LivedWithOthersBefore.YES,
+  })
+  @IsEnum(LivedWithOthersBefore)
+  livedWithOthersBefore: LivedWithOthersBefore;
+
+  @ApiProperty({
+    description: 'Whether the person has a car',
+    example: false,
   })
   @IsBoolean()
-  livedWithOthersBefore: boolean;
-
-  @ApiProperty({
-    description: 'How the person would describe themselves and their lifestyle',
-    example: 'I work in Yaba and want a quieter house.',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(2000)
-  selfDescription: string;
-
-  @ApiProperty({
-    description: 'Why the person would like to be part of The Barn',
-    example: 'I want a well-kept shared home in Ogba.',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(2000)
-  whyTheBarn: string;
+  hasCar: boolean;
 }

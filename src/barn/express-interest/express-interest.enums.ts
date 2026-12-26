@@ -1,7 +1,3 @@
-export enum ExpressInterestResidenceCode {
-  IROKO = 'iroko',
-}
-
 export enum IncomeSource {
   SALARIED_EMPLOYMENT = 'salaried-employment',
   FREELANCE_CONTRACT = 'freelance-contract',
@@ -29,4 +25,9 @@ export enum StayLength {
   FROM_6_TO_12_MONTHS = '6-12-months',
   FROM_1_TO_2_YEARS = '1-2-years',
   LONG_TERM = 'long-term',
+}
+
+export enum LivedWithOthersBefore {
+  YES = 'yes',
+  NO_FIRST_TIME = 'no-first-time',
 }

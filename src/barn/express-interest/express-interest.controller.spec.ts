@@ -8,8 +8,8 @@ import { ExpressInterestController } from '@/barn/express-interest/express-inter
 import { ExpressInterestService } from '@/barn/express-interest/express-interest.service';
 import { CreateExpressInterestDto } from '@/barn/express-interest/dto/create-express-interest.dto';
 import {
-  ExpressInterestResidenceCode,
   IncomeSource,
+  LivedWithOthersBefore,
   MonthlyIncomeBand,
   MoveInTiming,
   StayLength,
@@ -20,11 +20,10 @@ import {
   ZohoFormsRecord,
 } from '@/barn/express-interest/zoho-forms.client';
 
-function irokoExpressInterest(
+function barnExpressInterest(
   overrides: Partial<CreateExpressInterestDto> = {},
 ): CreateExpressInterestDto {
   return {
-    code: ExpressInterestResidenceCode.IROKO,
     fullName: 'Amara Okafor',
     email: 'amara@example.com',
     phone: {
@@ -37,16 +36,15 @@ function irokoExpressInterest(
     monthlyIncomeBand: MonthlyIncomeBand.FROM_400000_TO_600000,
     moveInTiming: MoveInTiming.WITHIN_A_MONTH,
     stayLength: StayLength.FROM_6_TO_12_MONTHS,
-    livedWithOthersBefore: true,
-    selfDescription: 'I work in Yaba and want a quieter house.',
-    whyTheBarn: 'I want a well-kept shared home in Ogba.',
+    livedWithOthersBefore: LivedWithOthersBefore.YES,
+    hasCar: false,
     ...overrides,
   };
 }
 
 class RecordingZohoFormsClient extends ZohoFormsClient {
   addExpressInterestRecord(): Promise<ZohoFormsRecord> {
-    return Promise.resolve({ id: 'zoho-record-iroko-amara' });
+    return Promise.resolve({ id: 'zoho-record-amara' });
   }
 }
 
@@ -79,10 +77,10 @@ describe('ExpressInterestController', () => {
 
     const response = await request(getHttpServer(app))
       .post('/barn/express-interest')
-      .send(irokoExpressInterest())
+      .send(barnExpressInterest())
       .expect(201);
 
-    expect(response.body).toEqual({ id: 'zoho-record-iroko-amara' });
+    expect(response.body).toEqual({ id: 'zoho-record-amara' });
   });
 
   it('returns 503 for a valid body while Zoho Forms is unavailable', async () => {
@@ -90,7 +88,7 @@ describe('ExpressInterestController', () => {
 
     const response = await request(getHttpServer(app))
       .post('/barn/express-interest')
-      .send(irokoExpressInterest())
+      .send(barnExpressInterest())
       .expect(503);
 
     expect(response.body).not.toHaveProperty('id');
@@ -105,25 +103,12 @@ describe('ExpressInterestController', () => {
       .expect(400);
   });
 
-  it('returns 400 for an unknown residence code', async () => {
-    await startApp(new UnavailableZohoFormsClient());
-
-    await request(getHttpServer(app))
-      .post('/barn/express-interest')
-      .send(
-        irokoExpressInterest({
-          code: 'the-oaks' as ExpressInterestResidenceCode,
-        }),
-      )
-      .expect(400);
-  });
-
   it('returns 400 for a disposable email', async () => {
     await startApp(new UnavailableZohoFormsClient());
 
     await request(getHttpServer(app))
       .post('/barn/express-interest')
-      .send(irokoExpressInterest({ email: 'amara@10minutemail.com' }))
+      .send(barnExpressInterest({ email: 'amara@10minutemail.com' }))
       .expect(400);
   });
 
@@ -133,19 +118,41 @@ describe('ExpressInterestController', () => {
     await request(getHttpServer(app))
       .post('/barn/express-interest')
       .send(
-        irokoExpressInterest({
+        barnExpressInterest({
           incomeSource: 'crypto-trading' as IncomeSource,
         }),
       )
       .expect(400);
   });
 
-  it('returns 400 when the body includes an unknown field', async () => {
+  it('returns 400 when lived-with-others is a boolean', async () => {
     await startApp(new UnavailableZohoFormsClient());
 
     await request(getHttpServer(app))
       .post('/barn/express-interest')
-      .send({ ...irokoExpressInterest(), nickname: 'Amara' })
+      .send({ ...barnExpressInterest(), livedWithOthersBefore: true })
+      .expect(400);
+  });
+
+  it('returns 400 when hasCar is missing', async () => {
+    await startApp(new UnavailableZohoFormsClient());
+
+    const answersWithoutCar: Partial<CreateExpressInterestDto> =
+      barnExpressInterest();
+    delete answersWithoutCar.hasCar;
+
+    await request(getHttpServer(app))
+      .post('/barn/express-interest')
+      .send(answersWithoutCar)
+      .expect(400);
+  });
+
+  it('returns 400 when the body includes a dropped field', async () => {
+    await startApp(new UnavailableZohoFormsClient());
+
+    await request(getHttpServer(app))
+      .post('/barn/express-interest')
+      .send({ ...barnExpressInterest(), code: 'iroko' })
       .expect(400);
   });
 });
