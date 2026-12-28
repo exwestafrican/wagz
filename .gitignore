@@ -102,3 +102,6 @@ postgres-data/
 
 /envoye
 src/generated/prisma
+
+# Local Supabase JWT signing keys
+supabase/signing_keys.json

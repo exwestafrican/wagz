@@ -29,12 +29,16 @@ Check that Docker is running with `docker info`. On a VM without systemd, start 
    pnpm install
    ```
 
-2. Start Supabase and copy its secret key into `.env`.
+2. Generate a local ES256 signing key, start Supabase, and copy its secret key into `.env`.
 
    ```bash
+   (umask 077; echo '[]' > supabase/signing_keys.json)
+   pnpm supabase gen signing-key --algorithm ES256 --append
    pnpm supabase start
    pnpm supabase status
    ```
+
+   The backend verifies sign-in tokens with this key. `supabase/signing_keys.json` is gitignored, and the Supabase CLI will not run until the file exists.
 
    Set `SUPABASE_KEY` in `.env` to the **Secret** value (`sb_secret_...`) from `pnpm supabase status`.
 
@@ -92,7 +96,7 @@ Check that Docker is running with `docker info`. On a VM without systemd, start 
 
 ## Repeat starts
 
-Once setup is done, skip creating `.env`, `make setup-prisma`, `make setup-ssl`, the uploads folder, and the workspace command. Supabase keeps its data between restarts.
+Once setup is done, skip creating `.env`, generating the signing key, `make setup-prisma`, `make setup-ssl`, the uploads folder, and the workspace command. Supabase keeps its data between restarts.
 
 ```bash
 pnpm supabase start
@@ -151,7 +155,8 @@ Sign-in codes and other emails sent in development appear in the mail inbox. In 
   Only delete those nft tables if Docker created them and nothing else on the machine relies on them.
 
 - **The app cannot reach the database or Supabase on Linux.** Confirm the `extra_hosts` override is included in the `docker compose` command.
-- **Sign-in succeeds but later requests return 403.** The backend verifies tokens with Supabase's JWKS endpoint. If `http://127.0.0.1:54321/auth/v1/.well-known/jwks.json` returns no keys, local Supabase is signing tokens with a shared secret and the backend rejects them.
+- **`failed to read signing keys`.** Create `supabase/signing_keys.json` with the commands in step 2.
+- **Sign-in succeeds but later requests return 403.** Check that `http://127.0.0.1:54321/auth/v1/.well-known/jwks.json` lists a key. If it is empty, generate the signing key from step 2, then run `pnpm supabase stop` and `pnpm supabase start`. After changing keys, restart the backend with `docker restart envoye-nest-app` so it picks up the new key.
 - **Permission denied on a script.** Run `chmod +x scripts/*.sh`.
 
 ## Database changes
