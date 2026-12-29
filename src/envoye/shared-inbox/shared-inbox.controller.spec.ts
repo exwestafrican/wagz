@@ -19,7 +19,12 @@ import Factory, { PersistStrategy } from '@/factories/factory';
 import workspaceFactory from '@/factories/workspace.factory';
 import teammateFactory from '@/factories/teammate.factory';
 import sharedInboxFactory from '@/factories/shared-inbox.factory';
-import { Teammate, Workspace } from '@/generated/prisma/client';
+import {
+  SharedInbox,
+  Teammate,
+  TeammateStatus,
+  Workspace,
+} from '@/generated/prisma/client';
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
@@ -147,6 +152,99 @@ describe('SharedInboxController', () => {
           name: 'Customer care',
         }),
       ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('listSharedInboxes', () => {
+    function addSharedInbox(
+      creator: Teammate,
+      overrides: Partial<SharedInbox>,
+    ) {
+      return factory.persist('sharedInbox', () =>
+        sharedInboxFactory.build({
+          workspaceCode: creator.workspaceCode,
+          createdById: creator.id,
+          ...overrides,
+        }),
+      );
+    }
+
+    it('shows a teammate the inboxes in their workspace, oldest first', async () => {
+      const member = await addTeammate(
+        koboMart,
+        'dan@kobomart.com',
+        ROLES.WorkspaceMember.code,
+      );
+      const billingInbox = await addSharedInbox(admin, {
+        name: 'Billing',
+        email: 'billing@kobomart.com',
+        createdAt: new Date('2026-06-02'),
+      });
+      const supportInbox = await addSharedInbox(admin, {
+        name: 'Support',
+        email: 'support@kobomart.com',
+        createdAt: new Date('2026-06-01'),
+      });
+      const zuriBakery = await factory.persist('workspace', () =>
+        workspaceFactory.build({ name: 'Zuri Bakery' }),
+      );
+      const zuriAdmin = await addTeammate(
+        zuriBakery,
+        'marvin@zuribakery.com',
+        ROLES.WorkspaceAdmin.code,
+      );
+      await addSharedInbox(zuriAdmin, { email: 'orders@zuribakery.com' });
+
+      const sharedInboxes = await controller.listSharedInboxes(
+        RequestUser.of(member.email),
+        { workspaceCode: koboMart.code },
+      );
+
+      expect(sharedInboxes).toMatchObject([
+        {
+          id: supportInbox.id,
+          name: 'Support',
+          email: 'support@kobomart.com',
+          createdById: admin.id,
+        },
+        {
+          id: billingInbox.id,
+          name: 'Billing',
+          email: 'billing@kobomart.com',
+          createdById: admin.id,
+        },
+      ]);
+    });
+
+    it('returns an empty list when the workspace has no inboxes', async () => {
+      expect(
+        await controller.listSharedInboxes(requestUser, {
+          workspaceCode: koboMart.code,
+        }),
+      ).toEqual([]);
+    });
+
+    it('rejects someone who is not in the workspace', async () => {
+      await addSharedInbox(admin, {});
+
+      await expect(
+        controller.listSharedInboxes(RequestUser.of('outsider@example.com'), {
+          workspaceCode: koboMart.code,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejects a teammate who is no longer active', async () => {
+      await prismaService.teammate.update({
+        where: { id: admin.id },
+        data: { status: TeammateStatus.DISABLED },
+      });
+
+      await expect(
+        controller.listSharedInboxes(requestUser, {
+          workspaceCode: koboMart.code,
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

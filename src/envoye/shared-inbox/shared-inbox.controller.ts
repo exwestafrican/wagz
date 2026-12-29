@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -16,6 +18,7 @@ import ApiBadRequestResponse from '@/common/decorators/bad-response';
 import ApiForbiddenResponse from '@/common/decorators/forbidden-response';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
+import { ListSharedInboxesQueryDto } from '@/envoye/shared-inbox/dto/list-shared-inboxes-query.dto';
 import {
   SharedInboxResponseDto,
   toSharedInboxResponse,
@@ -27,6 +30,37 @@ export class SharedInboxController {
     private readonly sharedInboxService: SharedInboxService,
     private readonly permissionService: PermissionService,
   ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'List the shared inboxes in a workspace' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Shared inboxes in the workspace, oldest first',
+    type: SharedInboxResponseDto,
+    isArray: true,
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'User is unauthorized to make this request',
+  })
+  @ApiBadRequestResponse()
+  @ApiForbiddenResponse()
+  @UseGuards(SupabaseAuthGuard)
+  async listSharedInboxes(
+    @User() requestUser: RequestUser,
+    @Query() query: ListSharedInboxesQueryDto,
+  ): Promise<SharedInboxResponseDto[]> {
+    return this.permissionService.runIfActiveWorkspaceMember(
+      requestUser,
+      query.workspaceCode,
+      async (teammate) => {
+        const sharedInboxes = await this.sharedInboxService.list(
+          teammate.workspaceCode,
+        );
+        return sharedInboxes.map(toSharedInboxResponse);
+      },
+    );
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
