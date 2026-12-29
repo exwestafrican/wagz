@@ -89,7 +89,7 @@ describe('SharedInboxController', () => {
         workspaceCode: koboMart.code,
         email: 'support@kobomart.com',
         name: 'Support',
-        createdByTeammateId: admin.id,
+        createdById: admin.id,
       };
       expect(createdInbox).toMatchObject(expectedInbox);
       expect(
@@ -136,7 +136,7 @@ describe('SharedInboxController', () => {
         sharedInboxFactory.build({
           workspaceCode: koboMart.code,
           email: 'support@kobomart.com',
-          createdByTeammateId: admin.id,
+          createdById: admin.id,
         }),
       );
 

@@ -21,7 +21,7 @@ export class SharedInboxResponseDto {
     description: 'ID of the teammate who created the shared inbox',
     example: 3,
   })
-  createdByTeammateId: number;
+  createdById: number;
 
   @ApiProperty({ description: 'When the shared inbox was created' })
   createdAt: Date;
@@ -35,7 +35,7 @@ export function toSharedInboxResponse(
     workspaceCode: sharedInbox.workspaceCode,
     email: sharedInbox.email,
     name: sharedInbox.name,
-    createdByTeammateId: sharedInbox.createdByTeammateId,
+    createdById: sharedInbox.createdById,
     createdAt: sharedInbox.createdAt,
   };
 }

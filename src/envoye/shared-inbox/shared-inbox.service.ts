@@ -20,11 +20,11 @@ export class SharedInboxService {
           workspaceCode: creator.workspaceCode,
           email: email.trim().toLowerCase(),
           name: name.trim(),
-          createdByTeammateId: creator.id,
+          createdById: creator.id,
         },
       });
       this.logger.log(
-        `Created shared inbox; sharedInboxId=${createdSharedInbox.id} workspaceCode=${creator.workspaceCode} createdByTeammateId=${creator.id}`,
+        `Created shared inbox; sharedInboxId=${createdSharedInbox.id} workspaceCode=${creator.workspaceCode} createdById=${creator.id}`,
       );
       return createdSharedInbox;
     } catch (error) {
