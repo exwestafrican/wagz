@@ -12,7 +12,7 @@ export class SharedInboxService {
   async list(workspaceCode: string): Promise<SharedInbox[]> {
     return this.prismaService.sharedInbox.findMany({
       where: { workspaceCode },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      orderBy: { id: 'asc' },
     });
   }
 

@@ -175,15 +175,16 @@ describe('SharedInboxController', () => {
         'dan@kobomart.com',
         ROLES.WorkspaceMember.code,
       );
+      // Insert the newer inbox first so the test fails without an explicit order.
+      const olderInboxId = sharedInboxFactory.build().id;
       const billingInbox = await addSharedInbox(admin, {
         name: 'Billing',
         email: 'billing@kobomart.com',
-        createdAt: new Date('2026-06-02'),
       });
       const supportInbox = await addSharedInbox(admin, {
+        id: olderInboxId,
         name: 'Support',
         email: 'support@kobomart.com',
-        createdAt: new Date('2026-06-01'),
       });
       const zuriBakery = await factory.persist('workspace', () =>
         workspaceFactory.build({ name: 'Zuri Bakery' }),
