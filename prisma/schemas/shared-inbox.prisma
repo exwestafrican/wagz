@@ -1,13 +1,13 @@
 model SharedInbox {
-  id                  Int       @id @default(autoincrement())
-  workspaceCode       String    @db.VarChar(6)
-  workspace           Workspace @relation(fields: [workspaceCode], references: [code], onDelete: Cascade)
-  email               String    @db.VarChar(255)
-  name                String    @db.VarChar(100)
-  createdByTeammateId Int
-  createdBy           Teammate  @relation(fields: [createdByTeammateId], references: [id], onDelete: NoAction)
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id            Int       @id @default(autoincrement())
+  workspaceCode String    @db.VarChar(6)
+  workspace     Workspace @relation(fields: [workspaceCode], references: [code], onDelete: Cascade)
+  email         String    @db.VarChar(255)
+  name          String    @db.VarChar(100)
+  createdById   Int
+  createdBy     Teammate  @relation(fields: [createdById], references: [id], onDelete: NoAction)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@unique([workspaceCode, email])
   @@map("shared_inbox")
