@@ -18,7 +18,10 @@ export async function persistSharedInbox(
   prismaService: PrismaService,
   sharedInbox: SharedInbox,
 ) {
-  await prismaService.sharedInbox.create({ data: sharedInbox });
+  // Let the database assign the id so it cannot collide with inboxes the service creates.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { id: _, ...sharedInboxWithoutId } = sharedInbox;
+  await prismaService.sharedInbox.create({ data: sharedInboxWithoutId });
 }
 
 export default sharedInboxFactory;

@@ -19,6 +19,7 @@ import { CommandsModule as FahariCommandsModule } from '@/fahari/commands/comman
 import { AuthModule as FahariAuthModule } from '@/fahari/auth/auth.module';
 import { AdminModule } from '@/envoye/admin/admin.module';
 import { ConversationsModule } from '@/envoye/conversations/conversations.module';
+import { SharedInboxModule } from '@/envoye/shared-inbox/shared-inbox.module';
 import { TrackerModule } from '@/fahari/tracker/tracker.module';
 import { PaymentsModule } from '@/fahari/payments/payments.module';
 import { BookingModule } from '@/fahari/booking/booking.module';
@@ -48,6 +49,7 @@ import { StorageModule } from '@/storage/storage.module';
     FahariCommandsModule,
     AdminModule,
     ConversationsModule,
+    SharedInboxModule,
     TrackerModule,
     PaymentsModule,
     BookingModule,
