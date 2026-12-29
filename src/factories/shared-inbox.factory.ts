@@ -7,7 +7,7 @@ import { sixCharHumanFriendlyCode } from '@/factories/code-generator';
 const sharedInboxFactory = Factory.define<SharedInbox>(({ sequence }) => ({
   id: sequence,
   workspaceCode: sixCharHumanFriendlyCode(),
-  emailAddress: `inbox${sequence}@${faker.internet.domainName()}`.toLowerCase(),
+  email: `inbox${sequence}@${faker.internet.domainName()}`.toLowerCase(),
   name: faker.commerce.department(),
   createdByTeammateId: 1,
   createdAt: faker.date.past(),
