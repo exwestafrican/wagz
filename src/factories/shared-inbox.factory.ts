@@ -9,7 +9,7 @@ const sharedInboxFactory = Factory.define<SharedInbox>(({ sequence }) => ({
   workspaceCode: sixCharHumanFriendlyCode(),
   emailAddress: `inbox${sequence}@${faker.internet.domainName()}`.toLowerCase(),
   name: faker.commerce.department(),
-  createdByTeammateId: null,
+  createdByTeammateId: 1,
   createdAt: faker.date.past(),
   updatedAt: faker.date.recent(),
 }));
