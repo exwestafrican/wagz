@@ -156,6 +156,11 @@ $ docker compose up -d --build
 - supabase runs locally [here](http://127.0.0.1:54323/project/default)
 - run `pnpm supabase status` to see local keys
 
+## Log into shell
+
+```bash
+  $ docker exec -it envoye-nest-app sh
+ ```
 ## Resources
 
 Check out a few resources that may come in handy when working with NestJS:
