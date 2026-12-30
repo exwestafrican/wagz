@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
-import { TeammateStatus } from '@/generated/prisma/enums';
+import { TeammateStatus, WorkspaceStatus } from '@/generated/prisma/enums';
 import { Teammate } from '@/generated/prisma/client';
 import { TeammatesNotInSameWorkspace } from '@/common/exceptions/teammates-not-in-same-workspace';
 import NotFoundInDb from '@/common/exceptions/not-found';
@@ -28,6 +28,15 @@ export class TeammatesService {
     return this.prismaService.teammate.findUniqueOrThrow({
       where: {
         workspaceCode_email: { workspaceCode, email },
+      },
+    });
+  }
+
+  async countActiveWorkspaces(email: string): Promise<number> {
+    return this.prismaService.workspace.count({
+      where: {
+        status: WorkspaceStatus.ACTIVE,
+        teammates: { some: { email, status: TeammateStatus.ACTIVE } },
       },
     });
   }

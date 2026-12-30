@@ -31,6 +31,11 @@ export class TeammateResponseDto {
   groups: string[];
 }
 
+export class CurrentTeammateResponseDto extends TeammateResponseDto {
+  @ApiProperty({ description: 'Number of active workspaces I belong to' })
+  workspaceCount: number;
+}
+
 export function toTeammateResponse(teammate: Teammate): TeammateResponseDto {
   const roles = teammate.groups ?? [];
   return {

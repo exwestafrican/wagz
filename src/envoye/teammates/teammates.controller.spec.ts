@@ -125,6 +125,7 @@ describe('TeammatesController', () => {
       const body = response.body as TeammateResponseDto;
       expect(body.email).toBe(teammate.email);
       expect(body.id).toBe(teammate.id);
+      expect(response.body.workspaceCount).toBe(1);
     });
 
     it('should return 401 when there is no auth token', async () => {

@@ -11,6 +11,7 @@ import { TeammatesService } from '@/envoye/teammates/teammates.service';
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { SupabaseAuthGuard } from '@/auth/guard/supabase.guard';
 import {
+  CurrentTeammateResponseDto,
   TeammateResponseDto,
   toTeammateResponse,
 } from '@/envoye/teammates/dto/teammate-response.dto';
@@ -82,7 +83,7 @@ export class TeammatesController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'My teammate profile',
-    type: TeammateResponseDto,
+    type: CurrentTeammateResponseDto,
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
@@ -96,12 +97,15 @@ export class TeammatesController {
   async getMyTeammateProfile(
     @User() requestUser: RequestUser,
     @Query('workspaceCode') workspaceCode: string,
-  ): Promise<TeammateResponseDto> {
+  ): Promise<CurrentTeammateResponseDto> {
     const teammate = await this.teammatesService.getMyTeammateProfile(
       workspaceCode,
       requestUser.email,
     );
-    return toTeammateResponse(teammate);
+    const workspaceCount = await this.teammatesService.countActiveWorkspaces(
+      requestUser.email,
+    );
+    return { ...toTeammateResponse(teammate), workspaceCount };
   }
 
   @Get('check-username')
