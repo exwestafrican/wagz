@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Post,
   Query,
   UseGuards,
@@ -128,9 +129,19 @@ export class SharedInboxController {
     @User() requestUser: RequestUser,
     @Body() dto: StartSharedInboxConnectDto,
   ): Promise<StartSharedInboxConnectResponseDto> {
-    return this.sharedInboxConnectService.startConnect(
-      requestUser,
+    const sharedInbox = await this.sharedInboxService.findById(
       dto.sharedInboxId,
+    );
+    if (!sharedInbox) {
+      throw new NotFoundException();
+    }
+
+    return this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
+      requestUser,
+      sharedInbox.workspaceCode,
+      PERMISSIONS.MANAGE_CHANNELS,
+      (admin) =>
+        this.sharedInboxConnectService.startConnect(admin, sharedInbox),
     );
   }
 

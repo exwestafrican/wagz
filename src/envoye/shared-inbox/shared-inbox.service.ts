@@ -9,6 +9,12 @@ export class SharedInboxService {
 
   constructor(private readonly prismaService: PrismaService) {}
 
+  async findById(sharedInboxId: number): Promise<SharedInbox | null> {
+    return this.prismaService.sharedInbox.findUnique({
+      where: { id: sharedInboxId },
+    });
+  }
+
   async list(workspaceCode: string): Promise<SharedInbox[]> {
     return this.prismaService.sharedInbox.findMany({
       where: { workspaceCode },

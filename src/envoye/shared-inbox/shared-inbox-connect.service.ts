@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Injectable,
   Logger,
-  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -14,6 +13,7 @@ import { PERMISSIONS } from '@/permission/types';
 import {
   SharedInbox,
   SharedInboxConnectionStatus,
+  Teammate,
 } from '@/generated/prisma/client';
 import {
   canTeammateFinish,
@@ -63,58 +63,44 @@ export class SharedInboxConnectService {
   }
 
   async startConnect(
-    requestUser: RequestUser,
-    sharedInboxId: number,
+    admin: Teammate,
+    sharedInbox: SharedInbox,
   ): Promise<{ authorizationUrl: string }> {
-    const sharedInbox = await this.prismaService.sharedInbox.findUnique({
-      where: { id: sharedInboxId },
-    });
-    if (!sharedInbox) {
-      throw new NotFoundException();
-    }
-
     const googleOAuthConfig = this.requireGoogleOAuthConfig();
 
-    return this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
-      requestUser,
-      sharedInbox.workspaceCode,
-      PERMISSIONS.MANAGE_CHANNELS,
-      async (admin) => {
-        const state = randomBytes(32).toString('base64url');
-        const { codeVerifier, codeChallenge } = createPkcePair();
-        const { ciphertext: encryptedCodeVerifier, encryptionKeyVersion } =
-          encryptSharedInboxSecret(
-            codeVerifier,
-            sharedInbox.id,
-            googleOAuthConfig.encryptionKeyMaterial,
-          );
-        const startedAt = new Date();
+    const state = randomBytes(32).toString('base64url');
+    const { codeVerifier, codeChallenge } = createPkcePair();
+    const { ciphertext: encryptedCodeVerifier, encryptionKeyVersion } =
+      encryptSharedInboxSecret(
+        codeVerifier,
+        sharedInbox.id,
+        googleOAuthConfig.encryptionKeyMaterial,
+      );
+    const startedAt = new Date();
 
-        await this.prismaService.sharedInboxOAuthAttempt.create({
-          data: {
-            sharedInboxId: sharedInbox.id,
-            startedById: admin.id,
-            stateHash: hashOAuthState(state),
-            encryptedCodeVerifier,
-            encryptionKeyVersion,
-            expiresAt: expiresAt(startedAt),
-          },
-        });
-
-        const googleClient = new SharedInboxGoogleClient(googleOAuthConfig);
-        const authorizationUrl = googleClient.buildAuthorizationUrl({
-          state,
-          codeChallenge,
-          loginHint: sharedInbox.email,
-        });
-
-        this.logger.log(
-          `Started Gmail connect; sharedInboxId=${sharedInbox.id} startedById=${admin.id}`,
-        );
-
-        return { authorizationUrl };
+    await this.prismaService.sharedInboxOAuthAttempt.create({
+      data: {
+        sharedInboxId: sharedInbox.id,
+        startedById: admin.id,
+        stateHash: hashOAuthState(state),
+        encryptedCodeVerifier,
+        encryptionKeyVersion,
+        expiresAt: expiresAt(startedAt),
       },
+    });
+
+    const googleClient = new SharedInboxGoogleClient(googleOAuthConfig);
+    const authorizationUrl = googleClient.buildAuthorizationUrl({
+      state,
+      codeChallenge,
+      loginHint: sharedInbox.email,
+    });
+
+    this.logger.log(
+      `Started Gmail connect; sharedInboxId=${sharedInbox.id} startedById=${admin.id}`,
     );
+
+    return { authorizationUrl };
   }
 
   async completeConnect(
