@@ -75,15 +75,29 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
     const response = await fetch(GMAIL_USER_PROFILE_URL, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
+    return this.runIfOk<GmailUserProfile, string>(
+      response,
+      () => {
+        throw new BadGatewayException(
+          'Could not read the Gmail mailbox profile from Google',
+        );
+      },
+      (mailboxProfile) => mailboxProfile.emailAddress,
+    );
+  }
+
+  private async runIfOk<TBody, TResult>(
+    response: Response,
+    onFailure: () => never,
+    onSuccess: (body: TBody) => TResult,
+  ): Promise<TResult> {
     if (!response.ok) {
       this.logger.warn(
         `Gmail users.getProfile failed with status ${response.status}`,
       );
-      throw new BadGatewayException(
-        'Could not read the Gmail mailbox profile from Google',
-      );
+      onFailure();
     }
-    const mailboxProfile = (await response.json()) as GmailUserProfile;
-    return mailboxProfile.emailAddress;
+    const body = (await response.json()) as TBody;
+    return onSuccess(body);
   }
 }
