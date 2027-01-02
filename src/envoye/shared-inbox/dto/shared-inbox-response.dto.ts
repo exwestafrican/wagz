@@ -1,5 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { SharedInbox } from '@/generated/prisma/client';
+import {
+  SharedInbox,
+  SharedInboxConnectionStatus,
+} from '@/generated/prisma/client';
 
 export class SharedInboxResponseDto {
   @ApiProperty({ description: 'Shared inbox ID', example: 1 })
@@ -25,6 +28,12 @@ export class SharedInboxResponseDto {
 
   @ApiProperty({ description: 'When the shared inbox was created' })
   createdAt: Date;
+
+  @ApiProperty({
+    description: 'Whether the shared inbox is connected to Gmail',
+    enum: SharedInboxConnectionStatus,
+  })
+  connectionStatus: SharedInboxConnectionStatus;
 }
 
 export function toSharedInboxResponse(
@@ -37,5 +46,6 @@ export function toSharedInboxResponse(
     name: sharedInbox.name,
     createdById: sharedInbox.createdById,
     createdAt: sharedInbox.createdAt,
+    connectionStatus: sharedInbox.connectionStatus,
   };
 }
