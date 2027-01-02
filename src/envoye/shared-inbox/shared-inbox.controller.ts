@@ -1,9 +1,11 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Post,
   Query,
   UseGuards,
@@ -17,6 +19,10 @@ import { PERMISSIONS } from '@/permission/types';
 import ApiBadRequestResponse from '@/common/decorators/bad-response';
 import ApiForbiddenResponse from '@/common/decorators/forbidden-response';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
+import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
+import { CompleteSharedInboxOAuthDto } from '@/envoye/shared-inbox/dto/complete-shared-inbox-oauth.dto';
+import { StartSharedInboxConnectDto } from '@/envoye/shared-inbox/dto/start-shared-inbox-connect.dto';
+import { StartSharedInboxConnectResponseDto } from '@/envoye/shared-inbox/dto/start-shared-inbox-connect-response.dto';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
 import { ListSharedInboxesQueryDto } from '@/envoye/shared-inbox/dto/list-shared-inboxes-query.dto';
 import {
@@ -28,6 +34,7 @@ import {
 export class SharedInboxController {
   constructor(
     private readonly sharedInboxService: SharedInboxService,
+    private readonly sharedInboxConnectService: SharedInboxConnectService,
     private readonly permissionService: PermissionService,
   ) {}
 
@@ -59,6 +66,89 @@ export class SharedInboxController {
         );
         return sharedInboxes.map(toSharedInboxResponse);
       },
+    );
+  }
+
+  @Post('oauth/complete')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Finish connecting Gmail after the Google OAuth redirect',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Shared inbox connected to Gmail',
+    type: SharedInboxResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'User is unauthorized to make this request',
+  })
+  @ApiBadRequestResponse()
+  @ApiForbiddenResponse()
+  @UseGuards(SupabaseAuthGuard)
+  async completeSharedInboxOAuth(
+    @User() requestUser: RequestUser,
+    @Body() dto: CompleteSharedInboxOAuthDto,
+  ): Promise<SharedInboxResponseDto> {
+    const connectAttempt =
+      await this.sharedInboxConnectService.findConnectAttemptByState(dto.state);
+    if (!connectAttempt) {
+      throw new BadRequestException(
+        'This Gmail connect attempt is invalid or has already finished',
+      );
+    }
+
+    return toSharedInboxResponse(
+      await this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
+        requestUser,
+        connectAttempt.sharedInbox.workspaceCode,
+        PERMISSIONS.MANAGE_CHANNELS,
+        (admin) =>
+          this.sharedInboxConnectService.completeConnect(
+            admin,
+            connectAttempt,
+            dto.code,
+          ),
+      ),
+    );
+  }
+
+  @Post('connect')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Start connecting Gmail for a shared inbox' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Google authorization URL for this connect attempt',
+    type: StartSharedInboxConnectResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'User is unauthorized to make this request',
+  })
+  @ApiBadRequestResponse()
+  @ApiForbiddenResponse()
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Shared inbox was not found',
+  })
+  @UseGuards(SupabaseAuthGuard)
+  async startSharedInboxConnect(
+    @User() requestUser: RequestUser,
+    @Body() dto: StartSharedInboxConnectDto,
+  ): Promise<StartSharedInboxConnectResponseDto> {
+    const sharedInbox = await this.sharedInboxService.findById(
+      dto.sharedInboxId,
+    );
+    if (!sharedInbox) {
+      throw new NotFoundException();
+    }
+
+    return this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
+      requestUser,
+      sharedInbox.workspaceCode,
+      PERMISSIONS.MANAGE_CHANNELS,
+      (admin) =>
+        this.sharedInboxConnectService.startConnect(admin, sharedInbox),
     );
   }
 

@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   ConflictException,
   ForbiddenException,
@@ -28,6 +28,10 @@ import {
 } from '@/generated/prisma/client';
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
+import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
+import { OAuth2Client } from 'google-auth-library';
+import { GmailSharedInboxConnector } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
+import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
 
 describe('SharedInboxController', () => {
@@ -57,9 +61,23 @@ describe('SharedInboxController', () => {
     app = await createTestApp(module);
     prismaService = app.get(PrismaService);
     factory = Factory.createStrategy(prismaService);
+    const permissionService = new PermissionService(
+      prismaService,
+      new RoleService(),
+    );
+    const configService = app.get(ConfigService);
+    const mockOAuth2Client = {
+      generateAuthUrl: jest.fn(),
+      getToken: jest.fn(),
+    } as unknown as OAuth2Client;
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
-      new PermissionService(prismaService, new RoleService()),
+      new SharedInboxConnectService(
+        prismaService,
+        new GmailSharedInboxConnector(mockOAuth2Client),
+        new SharedInboxCredentialCryptoService(configService),
+      ),
+      permissionService,
     );
   });
 
