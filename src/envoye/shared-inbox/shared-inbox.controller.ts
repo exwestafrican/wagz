@@ -85,10 +85,6 @@ export class SharedInboxController {
   })
   @ApiBadRequestResponse()
   @ApiForbiddenResponse()
-  @ApiResponse({
-    status: HttpStatus.SERVICE_UNAVAILABLE,
-    description: 'Gmail connection is not configured on this server',
-  })
   @UseGuards(SupabaseAuthGuard)
   async completeSharedInboxOAuth(
     @User() requestUser: RequestUser,
@@ -134,10 +130,6 @@ export class SharedInboxController {
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
     description: 'Shared inbox was not found',
-  })
-  @ApiResponse({
-    status: HttpStatus.SERVICE_UNAVAILABLE,
-    description: 'Gmail connection is not configured on this server',
   })
   @UseGuards(SupabaseAuthGuard)
   async startSharedInboxConnect(
