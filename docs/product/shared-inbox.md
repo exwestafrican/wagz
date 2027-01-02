@@ -10,10 +10,7 @@ Product rules for shared inboxes. Check these before making a field optional in 
 - A workspace cannot have two shared inboxes with the same email address. Letter case does not make two addresses different.
 - Only an admin of the workspace can add a shared inbox.
 - Every active teammate in a workspace can see that workspace's shared inboxes.
-- A shared inbox always has a connection status. A newly added inbox is waiting for Gmail (`PENDING_CONNECTION`).
-- Every active teammate in a workspace can see whether a shared inbox is connected to Gmail.
 
 ## Optional fields
 
-- `connectedAt` is empty until an admin successfully connects Gmail.
-- `connectedById` is empty until an admin successfully connects Gmail. After that it keeps the connecting teammate, the same way `createdById` keeps the creator.
+None yet. When one is added, record here the situation in which it is empty.
