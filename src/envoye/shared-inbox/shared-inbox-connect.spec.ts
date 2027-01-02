@@ -184,11 +184,7 @@ describe('SharedInbox Gmail connect', () => {
     const configService = app.get(ConfigService);
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
-      new SharedInboxConnectService(
-        prismaService,
-        permissionService,
-        configService,
-      ),
+      new SharedInboxConnectService(prismaService, configService),
       permissionService,
     );
   });
@@ -285,7 +281,6 @@ describe('SharedInbox Gmail connect', () => {
       );
       const unconfiguredConnectService = new SharedInboxConnectService(
         prismaService,
-        permissionService,
         { get: () => undefined } as unknown as ConfigService,
       );
       const unconfiguredController = new SharedInboxController(

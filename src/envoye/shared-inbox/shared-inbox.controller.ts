@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -93,11 +94,25 @@ export class SharedInboxController {
     @User() requestUser: RequestUser,
     @Body() dto: CompleteSharedInboxOAuthDto,
   ): Promise<SharedInboxResponseDto> {
+    const connectAttempt =
+      await this.sharedInboxConnectService.findConnectAttemptByState(dto.state);
+    if (!connectAttempt) {
+      throw new BadRequestException(
+        'This Gmail connect attempt is invalid or has already finished',
+      );
+    }
+
     return toSharedInboxResponse(
-      await this.sharedInboxConnectService.completeConnect(
+      await this.permissionService.runIfActiveWorkspaceMemberAndPermitted(
         requestUser,
-        dto.code,
-        dto.state,
+        connectAttempt.sharedInbox.workspaceCode,
+        PERMISSIONS.MANAGE_CHANNELS,
+        (admin) =>
+          this.sharedInboxConnectService.completeConnect(
+            admin,
+            connectAttempt,
+            dto.code,
+          ),
       ),
     );
   }

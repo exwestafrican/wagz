@@ -64,11 +64,7 @@ describe('SharedInboxController', () => {
     );
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
-      new SharedInboxConnectService(
-        prismaService,
-        permissionService,
-        app.get(ConfigService),
-      ),
+      new SharedInboxConnectService(prismaService, app.get(ConfigService)),
       permissionService,
     );
   });
