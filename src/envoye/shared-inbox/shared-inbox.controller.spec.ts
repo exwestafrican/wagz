@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   ConflictException,
   ForbiddenException,
@@ -28,6 +28,7 @@ import {
 } from '@/generated/prisma/client';
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
+import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
 
 describe('SharedInboxController', () => {
@@ -57,9 +58,18 @@ describe('SharedInboxController', () => {
     app = await createTestApp(module);
     prismaService = app.get(PrismaService);
     factory = Factory.createStrategy(prismaService);
+    const permissionService = new PermissionService(
+      prismaService,
+      new RoleService(),
+    );
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
-      new PermissionService(prismaService, new RoleService()),
+      new SharedInboxConnectService(
+        prismaService,
+        permissionService,
+        app.get(ConfigService),
+      ),
+      permissionService,
     );
   });
 

@@ -4,6 +4,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseIntPipe,
   Post,
   Query,
   UseGuards,
@@ -17,6 +19,9 @@ import { PERMISSIONS } from '@/permission/types';
 import ApiBadRequestResponse from '@/common/decorators/bad-response';
 import ApiForbiddenResponse from '@/common/decorators/forbidden-response';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
+import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
+import { CompleteSharedInboxOAuthDto } from '@/envoye/shared-inbox/dto/complete-shared-inbox-oauth.dto';
+import { StartSharedInboxConnectResponseDto } from '@/envoye/shared-inbox/dto/start-shared-inbox-connect-response.dto';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
 import { ListSharedInboxesQueryDto } from '@/envoye/shared-inbox/dto/list-shared-inboxes-query.dto';
 import {
@@ -28,6 +33,7 @@ import {
 export class SharedInboxController {
   constructor(
     private readonly sharedInboxService: SharedInboxService,
+    private readonly sharedInboxConnectService: SharedInboxConnectService,
     private readonly permissionService: PermissionService,
   ) {}
 
@@ -59,6 +65,73 @@ export class SharedInboxController {
         );
         return sharedInboxes.map(toSharedInboxResponse);
       },
+    );
+  }
+
+  @Post('oauth/complete')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Finish connecting Gmail after the Google OAuth redirect',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Shared inbox connected to Gmail',
+    type: SharedInboxResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'User is unauthorized to make this request',
+  })
+  @ApiBadRequestResponse()
+  @ApiForbiddenResponse()
+  @ApiResponse({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'Gmail connection is not configured on this server',
+  })
+  @UseGuards(SupabaseAuthGuard)
+  async completeSharedInboxOAuth(
+    @User() requestUser: RequestUser,
+    @Body() dto: CompleteSharedInboxOAuthDto,
+  ): Promise<SharedInboxResponseDto> {
+    return toSharedInboxResponse(
+      await this.sharedInboxConnectService.completeConnect(
+        requestUser,
+        dto.code,
+        dto.state,
+      ),
+    );
+  }
+
+  @Post(':id/connect')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Start connecting Gmail for a shared inbox' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Google authorization URL for this connect attempt',
+    type: StartSharedInboxConnectResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'User is unauthorized to make this request',
+  })
+  @ApiBadRequestResponse()
+  @ApiForbiddenResponse()
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Shared inbox was not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'Gmail connection is not configured on this server',
+  })
+  @UseGuards(SupabaseAuthGuard)
+  async startSharedInboxConnect(
+    @User() requestUser: RequestUser,
+    @Param('id', ParseIntPipe) sharedInboxId: number,
+  ): Promise<StartSharedInboxConnectResponseDto> {
+    return this.sharedInboxConnectService.startConnect(
+      requestUser,
+      sharedInboxId,
     );
   }
 
