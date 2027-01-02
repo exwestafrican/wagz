@@ -1,7 +1,7 @@
 import sharedInboxOAuthAttemptFactory from '@/factories/shared-inbox-oauth-attempt.factory';
 import {
   canTeammateFinishSharedInboxOAuthAttempt,
-  isSharedInboxOAuthAttemptUsable,
+  isUsable,
   sharedInboxOAuthAttemptExpiresAt,
 } from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
 
@@ -24,12 +24,9 @@ describe('shared inbox OAuth attempt', () => {
       consumedAt: null,
     });
 
-    expect(
-      isSharedInboxOAuthAttemptUsable(
-        connectAttempt,
-        new Date('2027-01-02T16:09:59.000Z'),
-      ),
-    ).toBe(true);
+    expect(isUsable(connectAttempt, new Date('2027-01-02T16:09:59.000Z'))).toBe(
+      true,
+    );
     expect(
       canTeammateFinishSharedInboxOAuthAttempt(
         connectAttempt,
@@ -48,9 +45,7 @@ describe('shared inbox OAuth attempt', () => {
     });
     const expiredAt = new Date('2027-01-02T16:10:00.000Z');
 
-    expect(isSharedInboxOAuthAttemptUsable(connectAttempt, expiredAt)).toBe(
-      false,
-    );
+    expect(isUsable(connectAttempt, expiredAt)).toBe(false);
     expect(
       canTeammateFinishSharedInboxOAuthAttempt(
         connectAttempt,
@@ -69,9 +64,7 @@ describe('shared inbox OAuth attempt', () => {
     });
     const stillWithinLifetime = new Date('2027-01-02T16:03:00.000Z');
 
-    expect(
-      isSharedInboxOAuthAttemptUsable(finishedAttempt, stillWithinLifetime),
-    ).toBe(false);
+    expect(isUsable(finishedAttempt, stillWithinLifetime)).toBe(false);
     expect(
       canTeammateFinishSharedInboxOAuthAttempt(
         finishedAttempt,

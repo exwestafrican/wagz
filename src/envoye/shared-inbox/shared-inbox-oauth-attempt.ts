@@ -16,10 +16,7 @@ export function expired(attempt: SharedInboxOAuthAttempt, now: Date): boolean {
   return now.getTime() >= attempt.expiresAt.getTime();
 }
 
-export function isSharedInboxOAuthAttemptUsable(
-  attempt: SharedInboxOAuthAttempt,
-  now: Date,
-): boolean {
+export function isUsable(attempt: SharedInboxOAuthAttempt, now: Date): boolean {
   return !isConsumed(attempt) && !expired(attempt, now);
 }
 
@@ -28,8 +25,5 @@ export function canTeammateFinishSharedInboxOAuthAttempt(
   teammateId: number,
   now: Date,
 ): boolean {
-  return (
-    attempt.startedById === teammateId &&
-    isSharedInboxOAuthAttemptUsable(attempt, now)
-  );
+  return attempt.startedById === teammateId && isUsable(attempt, now);
 }
