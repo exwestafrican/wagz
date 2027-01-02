@@ -9,7 +9,7 @@ export function sharedInboxOAuthAttemptExpiresAt(startedAt: Date): Date {
 }
 
 export function isSharedInboxOAuthAttemptUsable(
-  attempt: Pick<SharedInboxOAuthAttempt, 'consumedAt' | 'expiresAt'>,
+  attempt: SharedInboxOAuthAttempt,
   now: Date,
 ): boolean {
   return (
@@ -18,10 +18,7 @@ export function isSharedInboxOAuthAttemptUsable(
 }
 
 export function canTeammateFinishSharedInboxOAuthAttempt(
-  attempt: Pick<
-    SharedInboxOAuthAttempt,
-    'startedById' | 'consumedAt' | 'expiresAt'
-  >,
+  attempt: SharedInboxOAuthAttempt,
   teammateId: number,
   now: Date,
 ): boolean {
