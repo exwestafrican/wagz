@@ -105,3 +105,15 @@ export function sum(numbers: number[]) {
 export function million(number: number) {
   return number * 1_000_000;
 }
+
+export async function runIfOk<TBody, TResult>(
+  response: Response,
+  onFailure: () => never,
+  onSuccess: (body: TBody) => TResult,
+): Promise<TResult> {
+  if (!response.ok) {
+    onFailure();
+  }
+  const body = (await response.json()) as TBody;
+  return onSuccess(body);
+}

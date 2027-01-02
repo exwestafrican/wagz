@@ -9,6 +9,7 @@ import {
   GMAIL_READONLY_SCOPE,
   GMAIL_USER_PROFILE_URL,
 } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
+import { runIfOk } from '@/common/utils';
 
 type GmailUserProfile = {
   emailAddress: string;
@@ -75,29 +76,17 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
     const response = await fetch(GMAIL_USER_PROFILE_URL, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    return this.runIfOk<GmailUserProfile, string>(
+    return runIfOk<GmailUserProfile, string>(
       response,
       () => {
+        this.logger.warn(
+          `Gmail users.getProfile failed with status ${response.status}`,
+        );
         throw new BadGatewayException(
           'Could not read the Gmail mailbox profile from Google',
         );
       },
       (mailboxProfile) => mailboxProfile.emailAddress,
     );
-  }
-
-  private async runIfOk<TBody, TResult>(
-    response: Response,
-    onFailure: () => never,
-    onSuccess: (body: TBody) => TResult,
-  ): Promise<TResult> {
-    if (!response.ok) {
-      this.logger.warn(
-        `Gmail users.getProfile failed with status ${response.status}`,
-      );
-      onFailure();
-    }
-    const body = (await response.json()) as TBody;
-    return onSuccess(body);
   }
 }
