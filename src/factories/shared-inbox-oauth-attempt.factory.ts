@@ -3,7 +3,7 @@ import { Factory } from 'fishery';
 import { faker } from '@faker-js/faker';
 import { SharedInboxOAuthAttempt } from '@/generated/prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
-import { sharedInboxOAuthAttemptExpiresAt } from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
+import { expiresAt } from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
 
 const sharedInboxOAuthAttemptFactory = Factory.define<SharedInboxOAuthAttempt>(
   ({ sequence }) => {
@@ -17,7 +17,7 @@ const sharedInboxOAuthAttemptFactory = Factory.define<SharedInboxOAuthAttempt>(
         .digest('hex'),
       encryptedCodeVerifier: `encrypted-code-verifier-${sequence}`,
       encryptionKeyVersion: 1,
-      expiresAt: sharedInboxOAuthAttemptExpiresAt(createdAt),
+      expiresAt: expiresAt(createdAt),
       consumedAt: null,
       createdAt,
     };

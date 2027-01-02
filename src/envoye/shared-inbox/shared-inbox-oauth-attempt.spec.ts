@@ -2,7 +2,7 @@ import sharedInboxOAuthAttemptFactory from '@/factories/shared-inbox-oauth-attem
 import {
   canTeammateFinishSharedInboxOAuthAttempt,
   isUsable,
-  sharedInboxOAuthAttemptExpiresAt,
+  expiresAt,
 } from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
 
 describe('shared inbox OAuth attempt', () => {
@@ -11,16 +11,14 @@ describe('shared inbox OAuth attempt', () => {
   const otherAdminId = 12;
 
   it('expires 10 minutes after the admin starts connecting Gmail', () => {
-    expect(sharedInboxOAuthAttemptExpiresAt(startedAt)).toEqual(
-      new Date('2027-01-02T16:10:00.000Z'),
-    );
+    expect(expiresAt(startedAt)).toEqual(new Date('2027-01-02T16:10:00.000Z'));
   });
 
   it('can still be finished before it expires', () => {
     const connectAttempt = sharedInboxOAuthAttemptFactory.build({
       startedById: koboMartAdminId,
       createdAt: startedAt,
-      expiresAt: sharedInboxOAuthAttemptExpiresAt(startedAt),
+      expiresAt: expiresAt(startedAt),
       consumedAt: null,
     });
 
@@ -40,7 +38,7 @@ describe('shared inbox OAuth attempt', () => {
     const connectAttempt = sharedInboxOAuthAttemptFactory.build({
       startedById: koboMartAdminId,
       createdAt: startedAt,
-      expiresAt: sharedInboxOAuthAttemptExpiresAt(startedAt),
+      expiresAt: expiresAt(startedAt),
       consumedAt: null,
     });
     const expiredAt = new Date('2027-01-02T16:10:00.000Z');
@@ -59,7 +57,7 @@ describe('shared inbox OAuth attempt', () => {
     const finishedAttempt = sharedInboxOAuthAttemptFactory.build({
       startedById: koboMartAdminId,
       createdAt: startedAt,
-      expiresAt: sharedInboxOAuthAttemptExpiresAt(startedAt),
+      expiresAt: expiresAt(startedAt),
       consumedAt: new Date('2027-01-02T16:02:00.000Z'),
     });
     const stillWithinLifetime = new Date('2027-01-02T16:03:00.000Z');
@@ -78,7 +76,7 @@ describe('shared inbox OAuth attempt', () => {
     const connectAttempt = sharedInboxOAuthAttemptFactory.build({
       startedById: koboMartAdminId,
       createdAt: startedAt,
-      expiresAt: sharedInboxOAuthAttemptExpiresAt(startedAt),
+      expiresAt: expiresAt(startedAt),
       consumedAt: null,
     });
     const stillWithinLifetime = new Date('2027-01-02T16:03:00.000Z');
