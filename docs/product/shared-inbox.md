@@ -15,6 +15,8 @@ Product rules for shared inboxes. Check these before making a field optional in 
 - When an admin starts connecting Gmail, Envoye keeps that attempt so only that admin can finish it.
 - A Gmail connect attempt is valid for 10 minutes. After that the attempt cannot be used.
 - An already finished Gmail connect attempt cannot be used again.
+- A shared inbox credential exists only after an admin successfully connects Gmail.
+- Credentials are not part of the shared inbox record teammates list.
 
 ## Optional fields
 

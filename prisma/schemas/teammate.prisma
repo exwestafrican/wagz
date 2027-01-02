@@ -24,6 +24,7 @@ model Teammate {
   createdSharedInboxes            SharedInbox[]             @relation("SharedInboxCreatedBy")
   connectedSharedInboxes          SharedInbox[]             @relation("SharedInboxConnectedBy")
   startedSharedInboxOAuthAttempts SharedInboxOAuthAttempt[] @relation("SharedInboxOAuthAttemptStartedBy")
+  connectedSharedInboxCredentials SharedInboxCredential[]   @relation("SharedInboxCredentialConnectedBy")
 
   @@unique([workspaceCode, email])
   @@unique([workspaceCode, normalizedUsername])

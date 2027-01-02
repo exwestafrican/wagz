@@ -18,6 +18,7 @@ model SharedInbox {
   createdAt        DateTime                    @default(now())
   updatedAt        DateTime                    @updatedAt
   oauthAttempts    SharedInboxOAuthAttempt[]
+  credential       SharedInboxCredential?
 
   @@unique([workspaceCode, email])
   @@map("shared_inbox")
@@ -38,4 +39,19 @@ model SharedInboxOAuthAttempt {
 
   @@index([sharedInboxId])
   @@map("shared_inbox_oauth_attempt")
+}
+
+model SharedInboxCredential {
+  id                    Int         @id @default(autoincrement())
+  sharedInboxId         Int         @unique
+  sharedInbox           SharedInbox @relation(fields: [sharedInboxId], references: [id], onDelete: Cascade)
+  encryptedRefreshToken String
+  encryptionKeyVersion  Int
+  grantedScopes         String
+  connectedById         Int
+  connectedBy           Teammate    @relation("SharedInboxCredentialConnectedBy", fields: [connectedById], references: [id], onDelete: NoAction)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@map("shared_inbox_credential")
 }
