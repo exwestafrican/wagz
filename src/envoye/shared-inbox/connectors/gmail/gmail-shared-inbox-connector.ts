@@ -1,5 +1,4 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { CodeChallengeMethod, OAuth2Client } from 'google-auth-library';
 import {
   BuildSharedInboxAuthorizationUrlParams,
@@ -10,12 +9,6 @@ import {
   GMAIL_READONLY_SCOPE,
   GMAIL_USER_PROFILE_URL,
 } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
-
-type GmailOAuthConfig = {
-  clientId: string;
-  clientSecret: string;
-  redirectUri: string;
-};
 
 type GmailUserProfile = {
   emailAddress: string;
@@ -29,35 +22,12 @@ export function grantedGmailReadonlyScope(scopeValue: string): boolean {
 export class GmailSharedInboxConnector implements SharedInboxConnector {
   private readonly logger = new Logger(GmailSharedInboxConnector.name);
 
-  constructor(private readonly configService: ConfigService) {}
-
-  private OAuthConfig(): GmailOAuthConfig {
-    return {
-      clientId: this.configService
-        .getOrThrow<string>('GOOGLE_OAUTH_CLIENT_ID')
-        .trim(),
-      clientSecret: this.configService
-        .getOrThrow<string>('GOOGLE_OAUTH_CLIENT_SECRET')
-        .trim(),
-      redirectUri: this.configService
-        .getOrThrow<string>('GOOGLE_OAUTH_REDIRECT_URI')
-        .trim(),
-    };
-  }
-
-  private createOAuth2Client(): OAuth2Client {
-    const oauthConfig = this.OAuthConfig();
-    return new OAuth2Client({
-      clientId: oauthConfig.clientId,
-      clientSecret: oauthConfig.clientSecret,
-      redirectUri: oauthConfig.redirectUri,
-    });
-  }
+  constructor(private readonly oauth2Client: OAuth2Client) {}
 
   buildAuthorizationUrl(
     params: BuildSharedInboxAuthorizationUrlParams,
   ): string {
-    return this.createOAuth2Client().generateAuthUrl({
+    return this.oauth2Client.generateAuthUrl({
       access_type: 'offline',
       prompt: 'consent',
       scope: GMAIL_READONLY_SCOPE,
@@ -73,7 +43,7 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
     codeVerifier: string,
   ): Promise<SharedInboxOAuthCodeExchangeResult> {
     try {
-      const { tokens } = await this.createOAuth2Client().getToken({
+      const { tokens } = await this.oauth2Client.getToken({
         code: authorizationCode,
         codeVerifier,
       });

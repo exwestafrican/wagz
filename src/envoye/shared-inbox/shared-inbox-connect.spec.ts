@@ -50,6 +50,7 @@ describe('SharedInbox Gmail connect', () => {
   let fetchSpy: jest.SpiedFunction<typeof fetch>;
   let getTokenSpy: jest.SpyInstance;
   let credentialCryptoService: SharedInboxCredentialCryptoService;
+  let oauth2Client: OAuth2Client;
 
   function addTeammate(workspace: Workspace, email: string, role: string) {
     return factory.persist('teammate', () =>
@@ -171,7 +172,12 @@ describe('SharedInbox Gmail connect', () => {
     credentialCryptoService = new SharedInboxCredentialCryptoService(
       configService,
     );
-    const gmailConnector = new GmailSharedInboxConnector(configService);
+    oauth2Client = new OAuth2Client({
+      clientId: process.env.GOOGLE_OAUTH_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+      redirectUri: process.env.GOOGLE_OAUTH_REDIRECT_URI,
+    });
+    const gmailConnector = new GmailSharedInboxConnector(oauth2Client);
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
       new SharedInboxConnectService(
@@ -185,7 +191,7 @@ describe('SharedInbox Gmail connect', () => {
 
   beforeEach(async () => {
     fetchSpy = jest.spyOn(global, 'fetch');
-    getTokenSpy = jest.spyOn(OAuth2Client.prototype, 'getToken');
+    getTokenSpy = jest.spyOn(oauth2Client, 'getToken');
 
     koboMart = await factory.persist('workspace', () =>
       workspaceFactory.build({ name: 'Kobo Mart' }),

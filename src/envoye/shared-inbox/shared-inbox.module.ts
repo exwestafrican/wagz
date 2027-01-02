@@ -5,10 +5,11 @@ import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.contro
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
 import { GmailSharedInboxConnector } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
+import { GoogleOAuthClientModule } from '@/envoye/shared-inbox/connectors/gmail/google-oauth-client.module';
 import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 
 @Module({
-  imports: [ConfigModule, PermissionModule],
+  imports: [ConfigModule, PermissionModule, GoogleOAuthClientModule],
   providers: [
     SharedInboxService,
     SharedInboxConnectService,
