@@ -4,7 +4,6 @@ import {
   BadRequestException,
   ForbiddenException,
   INestApplication,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaModule } from '@/prisma/prisma.module';
@@ -280,32 +279,6 @@ describe('SharedInbox Gmail connect', () => {
       ).rejects.toThrow(ForbiddenException);
 
       expect(await prismaService.sharedInboxOAuthAttempt.count()).toBe(0);
-    });
-
-    it('reports when Gmail connection is not configured', async () => {
-      const supportInbox = await addSharedInbox();
-      const permissionService = new PermissionService(
-        prismaService,
-        new RoleService(),
-      );
-      const unconfiguredConnectService = new SharedInboxConnectService(
-        prismaService,
-        new GmailSharedInboxConnector({
-          get: () => undefined,
-        } as unknown as ConfigService),
-        credentialCryptoService,
-      );
-      const unconfiguredController = new SharedInboxController(
-        new SharedInboxService(prismaService),
-        unconfiguredConnectService,
-        permissionService,
-      );
-
-      await expect(
-        unconfiguredController.startSharedInboxConnect(requestUser, {
-          sharedInboxId: supportInbox.id,
-        }),
-      ).rejects.toThrow(ServiceUnavailableException);
     });
   });
 

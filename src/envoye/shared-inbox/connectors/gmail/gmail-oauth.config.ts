@@ -6,34 +6,16 @@ export type GmailOAuthConfig = {
   redirectUri: string;
 };
 
-export function readGmailOAuthConfig(
+export function getGmailOAuthConfig(
   configService: ConfigService,
-): GmailOAuthConfig | null {
-  const clientId = configService.get<string>('GOOGLE_OAUTH_CLIENT_ID')?.trim();
-  const clientSecret = configService
-    .get<string>('GOOGLE_OAUTH_CLIENT_SECRET')
-    ?.trim();
-  const redirectUri = configService
-    .get<string>('GOOGLE_OAUTH_REDIRECT_URI')
-    ?.trim();
-
-  if (!clientId || !clientSecret || !redirectUri) {
-    return null;
-  }
-
+): GmailOAuthConfig {
   return {
-    clientId,
-    clientSecret,
-    redirectUri,
+    clientId: configService.getOrThrow<string>('GOOGLE_OAUTH_CLIENT_ID').trim(),
+    clientSecret: configService
+      .getOrThrow<string>('GOOGLE_OAUTH_CLIENT_SECRET')
+      .trim(),
+    redirectUri: configService
+      .getOrThrow<string>('GOOGLE_OAUTH_REDIRECT_URI')
+      .trim(),
   };
-}
-
-export function isGmailConnectConfigured(
-  configService: ConfigService,
-): boolean {
-  const oauthConfig = readGmailOAuthConfig(configService);
-  const encryptionKey = configService
-    .get<string>('SHARED_INBOX_ENCRYPTION_KEY')
-    ?.trim();
-  return Boolean(oauthConfig && encryptionKey);
 }
