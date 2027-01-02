@@ -4,8 +4,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseIntPipe,
   Post,
   Query,
   UseGuards,
@@ -21,6 +19,7 @@ import ApiForbiddenResponse from '@/common/decorators/forbidden-response';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
 import { CompleteSharedInboxOAuthDto } from '@/envoye/shared-inbox/dto/complete-shared-inbox-oauth.dto';
+import { StartSharedInboxConnectDto } from '@/envoye/shared-inbox/dto/start-shared-inbox-connect.dto';
 import { StartSharedInboxConnectResponseDto } from '@/envoye/shared-inbox/dto/start-shared-inbox-connect-response.dto';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
 import { ListSharedInboxesQueryDto } from '@/envoye/shared-inbox/dto/list-shared-inboxes-query.dto';
@@ -102,7 +101,7 @@ export class SharedInboxController {
     );
   }
 
-  @Post(':id/connect')
+  @Post('connect')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Start connecting Gmail for a shared inbox' })
   @ApiResponse({
@@ -127,11 +126,11 @@ export class SharedInboxController {
   @UseGuards(SupabaseAuthGuard)
   async startSharedInboxConnect(
     @User() requestUser: RequestUser,
-    @Param('id', ParseIntPipe) sharedInboxId: number,
+    @Body() dto: StartSharedInboxConnectDto,
   ): Promise<StartSharedInboxConnectResponseDto> {
     return this.sharedInboxConnectService.startConnect(
       requestUser,
-      sharedInboxId,
+      dto.sharedInboxId,
     );
   }
 

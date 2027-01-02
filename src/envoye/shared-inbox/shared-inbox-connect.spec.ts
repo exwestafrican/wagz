@@ -226,7 +226,7 @@ describe('SharedInbox Gmail connect', () => {
 
       const connectStart = await controller.startSharedInboxConnect(
         requestUser,
-        supportInbox.id,
+        { sharedInboxId: supportInbox.id },
       );
 
       const authorizationUrl = new URL(connectStart.authorizationUrl);
@@ -269,10 +269,9 @@ describe('SharedInbox Gmail connect', () => {
       );
 
       await expect(
-        controller.startSharedInboxConnect(
-          RequestUser.of(supportStaff.email),
-          supportInbox.id,
-        ),
+        controller.startSharedInboxConnect(RequestUser.of(supportStaff.email), {
+          sharedInboxId: supportInbox.id,
+        }),
       ).rejects.toThrow(ForbiddenException);
 
       expect(await prismaService.sharedInboxOAuthAttempt.count()).toBe(0);
@@ -296,10 +295,9 @@ describe('SharedInbox Gmail connect', () => {
       );
 
       await expect(
-        unconfiguredController.startSharedInboxConnect(
-          requestUser,
-          supportInbox.id,
-        ),
+        unconfiguredController.startSharedInboxConnect(requestUser, {
+          sharedInboxId: supportInbox.id,
+        }),
       ).rejects.toThrow(ServiceUnavailableException);
     });
   });
