@@ -1,5 +1,6 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CodeChallengeMethod, OAuth2Client } from 'google-auth-library';
 import {
   BuildSharedInboxAuthorizationUrlParams,
   SharedInboxConnector,
@@ -8,20 +9,12 @@ import {
 import {
   GMAIL_READONLY_SCOPE,
   GMAIL_USER_PROFILE_URL,
-  GOOGLE_OAUTH_AUTHORIZATION_URL,
-  GOOGLE_OAUTH_TOKEN_URL,
 } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
 
 type GmailOAuthConfig = {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
-};
-
-type GoogleOAuthTokenResponse = {
-  access_token: string;
-  refresh_token?: string;
-  scope?: string;
 };
 
 type GmailUserProfile = {
@@ -52,57 +45,60 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
     };
   }
 
+  private createOAuth2Client(): OAuth2Client {
+    const oauthConfig = this.OAuthConfig();
+    return new OAuth2Client({
+      clientId: oauthConfig.clientId,
+      clientSecret: oauthConfig.clientSecret,
+      redirectUri: oauthConfig.redirectUri,
+    });
+  }
+
   buildAuthorizationUrl(
     params: BuildSharedInboxAuthorizationUrlParams,
   ): string {
-    const oauthConfig = this.OAuthConfig();
-    const searchParams = new URLSearchParams({
-      client_id: oauthConfig.clientId,
-      redirect_uri: oauthConfig.redirectUri,
-      response_type: 'code',
-      scope: GMAIL_READONLY_SCOPE,
+    return this.createOAuth2Client().generateAuthUrl({
       access_type: 'offline',
       prompt: 'consent',
+      scope: GMAIL_READONLY_SCOPE,
       state: params.state,
-      code_challenge: params.codeChallenge,
-      code_challenge_method: 'S256',
       login_hint: params.loginHint,
+      code_challenge: params.codeChallenge,
+      code_challenge_method: CodeChallengeMethod.S256,
     });
-    return `${GOOGLE_OAUTH_AUTHORIZATION_URL}?${searchParams.toString()}`;
   }
 
   async exchangeAuthorizationCode(
     authorizationCode: string,
     codeVerifier: string,
   ): Promise<SharedInboxOAuthCodeExchangeResult> {
-    const oauthConfig = this.OAuthConfig();
-    const body = new URLSearchParams({
-      client_id: oauthConfig.clientId,
-      client_secret: oauthConfig.clientSecret,
-      code: authorizationCode,
-      code_verifier: codeVerifier,
-      grant_type: 'authorization_code',
-      redirect_uri: oauthConfig.redirectUri,
-    });
-    const response = await fetch(GOOGLE_OAUTH_TOKEN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-    });
-    if (!response.ok) {
-      this.logger.warn(
-        `Google OAuth token exchange failed with status ${response.status}`,
-      );
+    try {
+      const { tokens } = await this.createOAuth2Client().getToken({
+        code: authorizationCode,
+        codeVerifier,
+      });
+      if (!tokens.access_token) {
+        this.logger.warn(
+          'Google OAuth token exchange did not return an access token',
+        );
+        throw new BadGatewayException(
+          'Could not complete Gmail connection with Google',
+        );
+      }
+      return {
+        accessToken: tokens.access_token,
+        refreshToken: tokens.refresh_token ?? undefined,
+        scope: tokens.scope,
+      };
+    } catch (error) {
+      if (error instanceof BadGatewayException) {
+        throw error;
+      }
+      this.logger.warn('Google OAuth token exchange failed');
       throw new BadGatewayException(
         'Could not complete Gmail connection with Google',
       );
     }
-    const tokenResponse = (await response.json()) as GoogleOAuthTokenResponse;
-    return {
-      accessToken: tokenResponse.access_token,
-      refreshToken: tokenResponse.refresh_token,
-      scope: tokenResponse.scope,
-    };
   }
 
   async getMailboxAddress(accessToken: string): Promise<string> {

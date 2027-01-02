@@ -28,6 +28,7 @@ import {
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
+import { OAuth2Client } from 'google-auth-library';
 import { GMAIL_READONLY_SCOPE } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
 import { GmailSharedInboxConnector } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
 import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
@@ -47,6 +48,7 @@ describe('SharedInbox Gmail connect', () => {
   let admin: Teammate;
   let requestUser: RequestUser;
   let fetchSpy: jest.SpiedFunction<typeof fetch>;
+  let getTokenSpy: jest.SpyInstance;
   let credentialCryptoService: SharedInboxCredentialCryptoService;
 
   function addTeammate(workspace: Workspace, email: string, role: string) {
@@ -110,48 +112,32 @@ describe('SharedInbox Gmail connect', () => {
     refreshToken: string;
     mailboxEmail: string;
   }) {
-    fetchSpy.mockImplementation((input: RequestInfo | URL) => {
-      const url = fetchUrlFromInput(input);
-      if (url.includes('oauth2.googleapis.com/token')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              access_token: 'google-access-token',
-              refresh_token: params.refreshToken,
-              scope: GMAIL_READONLY_SCOPE,
-              token_type: 'Bearer',
-            }),
-            { status: 200 },
-          ),
-        );
-      }
-      if (url.includes('gmail.googleapis.com/gmail/v1/users/me/profile')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ emailAddress: params.mailboxEmail }), {
-            status: 200,
-          }),
-        );
-      }
-      return Promise.reject(
-        new Error(`Unexpected fetch URL in connect test: ${url}`),
-      );
-    });
+    getTokenSpy.mockResolvedValue({
+      tokens: {
+        access_token: 'google-access-token',
+        refresh_token: params.refreshToken,
+        scope: GMAIL_READONLY_SCOPE,
+        token_type: 'Bearer',
+      },
+      res: null,
+    } as never);
+    mockGmailProfile(params.mailboxEmail);
   }
 
   function mockGoogleOAuthWithoutRefreshToken(mailboxEmail: string) {
+    getTokenSpy.mockResolvedValue({
+      tokens: {
+        access_token: 'google-access-token',
+        scope: GMAIL_READONLY_SCOPE,
+      },
+      res: null,
+    } as never);
+    mockGmailProfile(mailboxEmail);
+  }
+
+  function mockGmailProfile(mailboxEmail: string) {
     fetchSpy.mockImplementation((input: RequestInfo | URL) => {
       const url = fetchUrlFromInput(input);
-      if (url.includes('oauth2.googleapis.com/token')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              access_token: 'google-access-token',
-              scope: GMAIL_READONLY_SCOPE,
-            }),
-            { status: 200 },
-          ),
-        );
-      }
       if (url.includes('gmail.googleapis.com/gmail/v1/users/me/profile')) {
         return Promise.resolve(
           new Response(JSON.stringify({ emailAddress: mailboxEmail }), {
@@ -199,6 +185,7 @@ describe('SharedInbox Gmail connect', () => {
 
   beforeEach(async () => {
     fetchSpy = jest.spyOn(global, 'fetch');
+    getTokenSpy = jest.spyOn(OAuth2Client.prototype, 'getToken');
 
     koboMart = await factory.persist('workspace', () =>
       workspaceFactory.build({ name: 'Kobo Mart' }),
@@ -323,6 +310,10 @@ describe('SharedInbox Gmail connect', () => {
       expect(storedCredential.encryptedRefreshToken).not.toBe(
         'google-refresh-token',
       );
+      expect(getTokenSpy).toHaveBeenCalledWith({
+        code: 'google-auth-code',
+        codeVerifier,
+      });
 
       const finishedAttempt =
         await prismaService.sharedInboxOAuthAttempt.findFirstOrThrow({
