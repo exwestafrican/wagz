@@ -42,10 +42,6 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
 
   constructor(private readonly configService: ConfigService) {}
 
-  ensureConfigured(): void {
-    this.requireOAuthConfig();
-  }
-
   private requireOAuthConfig(): GmailOAuthConfig {
     if (!isGmailConnectConfigured(this.configService)) {
       throw new ServiceUnavailableException(

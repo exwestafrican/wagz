@@ -55,10 +55,13 @@ export class SharedInboxConnectService {
     admin: Teammate,
     sharedInbox: SharedInbox,
   ): Promise<{ authorizationUrl: string }> {
-    this.sharedInboxConnector.ensureConfigured();
-
     const state = randomBytes(32).toString('base64url');
     const { codeVerifier, codeChallenge } = createPkcePair();
+    const authorizationUrl = this.sharedInboxConnector.buildAuthorizationUrl({
+      state,
+      codeChallenge,
+      loginHint: sharedInbox.email,
+    });
     const { ciphertext: encryptedCodeVerifier, encryptionKeyVersion } =
       this.credentialCryptoService.encrypt(codeVerifier, sharedInbox.id);
     const startedAt = new Date();
@@ -72,12 +75,6 @@ export class SharedInboxConnectService {
         encryptionKeyVersion,
         expiresAt: expiresAt(startedAt),
       },
-    });
-
-    const authorizationUrl = this.sharedInboxConnector.buildAuthorizationUrl({
-      state,
-      codeChallenge,
-      loginHint: sharedInbox.email,
     });
 
     this.logger.log(
@@ -100,8 +97,6 @@ export class SharedInboxConnectService {
         'This Gmail connect attempt has expired or can only be finished by the admin who started it',
       );
     }
-
-    this.sharedInboxConnector.ensureConfigured();
 
     const codeVerifier = this.credentialCryptoService.decrypt(
       connectAttempt.encryptedCodeVerifier,
