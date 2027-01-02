@@ -15,6 +15,7 @@ import {
   TeammateStatus,
   Workspace,
   WorkspaceInvite,
+  WorkspaceStatus,
 } from '@/generated/prisma/client';
 import { ROLES } from '@/permission/types';
 import NotFoundInDb from '@/common/exceptions/not-found';
@@ -551,6 +552,73 @@ describe('WorkspaceService', () => {
           },
         }),
       ).toBe(2);
+    });
+  });
+
+  describe('listForMember', () => {
+    const email = 'member@usewaggz.com';
+
+    async function createWorkspace(
+      name: string,
+      status: Workspace['status'] = WorkspaceStatus.ACTIVE,
+    ) {
+      return factory.persist('workspace', () =>
+        workspaceFactory.build({ name, status }),
+      );
+    }
+
+    async function addTeammate(
+      workspace: Workspace,
+      teammateEmail: string,
+      status: TeammateStatus = TeammateStatus.ACTIVE,
+    ) {
+      return factory.persist('teammate', () =>
+        teammateFactory.build({
+          email: teammateEmail,
+          workspaceCode: workspace.code,
+          status,
+        }),
+      );
+    }
+
+    it('returns only active workspaces the user is an active member of, with active member counts', async () => {
+      const northwind = await createWorkspace('Northwind');
+      const acme = await createWorkspace('Acme');
+      const notMine = await createWorkspace('Not mine');
+      const leftWorkspace = await createWorkspace('Left');
+      const disabled = await createWorkspace(
+        'Disabled',
+        WorkspaceStatus.DISABLED,
+      );
+
+      await addTeammate(northwind, email);
+      await addTeammate(northwind, 'other@usewaggz.com');
+      await addTeammate(
+        northwind,
+        'gone@usewaggz.com',
+        TeammateStatus.DISABLED,
+      );
+      await addTeammate(acme, email);
+      await addTeammate(notMine, 'other@usewaggz.com');
+      await addTeammate(leftWorkspace, email, TeammateStatus.DISABLED);
+      await addTeammate(disabled, email);
+
+      const workspaces = await service.listForMember(email);
+
+      expect(workspaces).toEqual([
+        {
+          code: acme.code,
+          name: 'Acme',
+          status: WorkspaceStatus.ACTIVE,
+          memberCount: 1,
+        },
+        {
+          code: northwind.code,
+          name: 'Northwind',
+          status: WorkspaceStatus.ACTIVE,
+          memberCount: 2,
+        },
+      ]);
     });
   });
 

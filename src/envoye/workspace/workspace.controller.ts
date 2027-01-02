@@ -23,6 +23,7 @@ import WorkspaceDetailsResponseDto, {
   toWorkspaceDetailsResponse,
 } from '@/envoye/workspace/dto/workspace-details-response.dto';
 import WorkspaceResponseDto from '@/envoye/workspace/dto/workspace-response.dto';
+import MyWorkspaceResponseDto from '@/envoye/workspace/dto/my-workspace-response.dto';
 import { SupabaseAuthGuard } from '@/auth/guard/supabase.guard';
 import { User } from '@/auth/decorator/user.decorator';
 import RequestUser from '@/auth/domain/request-user';
@@ -137,6 +138,20 @@ export class WorkspaceController {
       }
       throw error;
     }
+  }
+
+  @Get('/mine')
+  @ApiOperation({ summary: 'List workspaces the current user belongs to' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Active workspaces where the user is an active teammate',
+    type: [MyWorkspaceResponseDto],
+  })
+  @UseGuards(SupabaseAuthGuard)
+  async listMine(
+    @User() requestUser: RequestUser,
+  ): Promise<MyWorkspaceResponseDto[]> {
+    return this.workspaceManager.listForMember(requestUser.email);
   }
 
   @Get()

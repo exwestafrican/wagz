@@ -10,7 +10,10 @@ import {
 import { TeammatesService } from '@/envoye/teammates/teammates.service';
 import { PermissionService } from '@/permission/permission.service';
 import { RoleService } from '@/permission/role/role.service';
-import { TeammateResponseDto } from '@/envoye/teammates/dto/teammate-response.dto';
+import {
+  CurrentTeammateResponseDto,
+  TeammateResponseDto,
+} from '@/envoye/teammates/dto/teammate-response.dto';
 import { setupWorkspaceWithTeammate } from '@/test-helpers/workspace-helpers';
 import teammateFactory from '@/factories/teammate.factory';
 import { TeammateStatus } from '@/generated/prisma/enums';
@@ -122,9 +125,10 @@ describe('TeammatesController', () => {
         .set('Authorization', 'Bearer test-token')
         .expect(HttpStatus.OK);
 
-      const body = response.body as TeammateResponseDto;
+      const body = response.body as CurrentTeammateResponseDto;
       expect(body.email).toBe(teammate.email);
       expect(body.id).toBe(teammate.id);
+      expect(body.workspaceCount).toBe(1);
     });
 
     it('should return 401 when there is no auth token', async () => {
