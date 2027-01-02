@@ -6,6 +6,7 @@ import {
   PreVerification,
   ReservedAccount,
   SharedInbox,
+  SharedInboxOAuthAttempt,
   Teammate,
   User,
   Workspace,
@@ -18,6 +19,7 @@ import { persistTeammate } from '@/factories/teammate.factory';
 import { persistWorkspaceInvite } from '@/factories/workspace-invite.factory';
 import { persistFeatureFlag } from '@/factories/feature-flag.factory';
 import { persistSharedInbox } from '@/factories/shared-inbox.factory';
+import { persistSharedInboxOAuthAttempt } from '@/factories/shared-inbox-oauth-attempt.factory';
 import { persistCompanyProfile } from '@/factories/company-profile.factory';
 import { persistUser } from '@/factories/fahari/user.factory';
 import { persistBooking } from '@/factories/fahari/booking.factory';
@@ -54,6 +56,13 @@ function createPersistStrategy(prismaService: PrismaService): PersistStrategy {
         }
         case 'sharedInbox': {
           await persistSharedInbox(prismaService, obj as SharedInbox);
+          return obj;
+        }
+        case 'sharedInboxOAuthAttempt': {
+          await persistSharedInboxOAuthAttempt(
+            prismaService,
+            obj as SharedInboxOAuthAttempt,
+          );
           return obj;
         }
         case 'featureFlag': {

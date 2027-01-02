@@ -12,8 +12,12 @@ Product rules for shared inboxes. Check these before making a field optional in 
 - Every active teammate in a workspace can see that workspace's shared inboxes.
 - A shared inbox always has a connection status. A newly added inbox is waiting for Gmail (`PENDING_CONNECTION`).
 - Every active teammate in a workspace can see whether a shared inbox is connected to Gmail.
+- When an admin starts connecting Gmail, Envoye keeps that attempt so only that admin can finish it.
+- A Gmail connect attempt is valid for 10 minutes. After that the attempt cannot be used.
+- An already finished Gmail connect attempt cannot be used again.
 
 ## Optional fields
 
 - `connectedAt` is empty until an admin successfully connects Gmail.
 - `connectedById` is empty until an admin successfully connects Gmail. After that it keeps the connecting teammate, the same way `createdById` keeps the creator.
+- `consumedAt` on a Gmail connect attempt is empty until the attempt is finished, whether the connect succeeds or fails.
