@@ -1,6 +1,6 @@
 import sharedInboxOAuthAttemptFactory from '@/factories/shared-inbox-oauth-attempt.factory';
 import {
-  canTeammateFinishSharedInboxOAuthAttempt,
+  canTeammateFinish,
   isUsable,
   expiresAt,
 } from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
@@ -26,7 +26,7 @@ describe('shared inbox OAuth attempt', () => {
       true,
     );
     expect(
-      canTeammateFinishSharedInboxOAuthAttempt(
+      canTeammateFinish(
         connectAttempt,
         koboMartAdminId,
         new Date('2027-01-02T16:09:59.000Z'),
@@ -44,13 +44,9 @@ describe('shared inbox OAuth attempt', () => {
     const expiredAt = new Date('2027-01-02T16:10:00.000Z');
 
     expect(isUsable(connectAttempt, expiredAt)).toBe(false);
-    expect(
-      canTeammateFinishSharedInboxOAuthAttempt(
-        connectAttempt,
-        koboMartAdminId,
-        expiredAt,
-      ),
-    ).toBe(false);
+    expect(canTeammateFinish(connectAttempt, koboMartAdminId, expiredAt)).toBe(
+      false,
+    );
   });
 
   it('cannot be used after it is finished', () => {
@@ -64,11 +60,7 @@ describe('shared inbox OAuth attempt', () => {
 
     expect(isUsable(finishedAttempt, stillWithinLifetime)).toBe(false);
     expect(
-      canTeammateFinishSharedInboxOAuthAttempt(
-        finishedAttempt,
-        koboMartAdminId,
-        stillWithinLifetime,
-      ),
+      canTeammateFinish(finishedAttempt, koboMartAdminId, stillWithinLifetime),
     ).toBe(false);
   });
 
@@ -82,11 +74,7 @@ describe('shared inbox OAuth attempt', () => {
     const stillWithinLifetime = new Date('2027-01-02T16:03:00.000Z');
 
     expect(
-      canTeammateFinishSharedInboxOAuthAttempt(
-        connectAttempt,
-        otherAdminId,
-        stillWithinLifetime,
-      ),
+      canTeammateFinish(connectAttempt, otherAdminId, stillWithinLifetime),
     ).toBe(false);
   });
 });
