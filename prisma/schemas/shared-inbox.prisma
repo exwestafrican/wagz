@@ -1,13 +1,22 @@
+enum SharedInboxConnectionStatus {
+  PENDING_CONNECTION
+  CONNECTED
+}
+
 model SharedInbox {
-  id            Int       @id @default(autoincrement())
-  workspaceCode String    @db.VarChar(6)
-  workspace     Workspace @relation(fields: [workspaceCode], references: [code], onDelete: Cascade)
-  email         String    @db.VarChar(255)
-  name          String    @db.VarChar(100)
-  createdById   Int
-  createdBy     Teammate  @relation(fields: [createdById], references: [id], onDelete: NoAction)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id               Int                         @id @default(autoincrement())
+  workspaceCode    String                      @db.VarChar(6)
+  workspace        Workspace                   @relation(fields: [workspaceCode], references: [code], onDelete: Cascade)
+  email            String                      @db.VarChar(255)
+  name             String                      @db.VarChar(100)
+  createdById      Int
+  createdBy        Teammate                    @relation("SharedInboxCreatedBy", fields: [createdById], references: [id], onDelete: NoAction)
+  connectionStatus SharedInboxConnectionStatus @default(PENDING_CONNECTION)
+  connectedAt      DateTime?
+  connectedById    Int?
+  connectedBy      Teammate?                   @relation("SharedInboxConnectedBy", fields: [connectedById], references: [id], onDelete: NoAction)
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
 
   @@unique([workspaceCode, email])
   @@map("shared_inbox")
