@@ -17,7 +17,25 @@ model SharedInbox {
   connectedBy      Teammate?                   @relation("SharedInboxConnectedBy", fields: [connectedById], references: [id], onDelete: NoAction)
   createdAt        DateTime                    @default(now())
   updatedAt        DateTime                    @updatedAt
+  oauthAttempts    SharedInboxOAuthAttempt[]
 
   @@unique([workspaceCode, email])
   @@map("shared_inbox")
+}
+
+model SharedInboxOAuthAttempt {
+  id                    Int         @id @default(autoincrement())
+  sharedInboxId         Int
+  sharedInbox           SharedInbox @relation(fields: [sharedInboxId], references: [id], onDelete: Cascade)
+  startedById           Int
+  startedBy             Teammate    @relation("SharedInboxOAuthAttemptStartedBy", fields: [startedById], references: [id], onDelete: NoAction)
+  stateHash             String      @unique @db.VarChar(64)
+  encryptedCodeVerifier String
+  encryptionKeyVersion  Int
+  expiresAt             DateTime
+  consumedAt            DateTime?
+  createdAt             DateTime    @default(now())
+
+  @@index([sharedInboxId])
+  @@map("shared_inbox_oauth_attempt")
 }

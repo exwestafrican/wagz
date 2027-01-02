@@ -1,0 +1,80 @@
+import sharedInboxOAuthAttemptFactory from '@/factories/shared-inbox-oauth-attempt.factory';
+import {
+  canTeammateFinish,
+  isUsable,
+  expiresAt,
+} from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
+
+describe('shared inbox OAuth attempt', () => {
+  const startedAt = new Date('2027-01-02T16:00:00.000Z');
+  const koboMartAdminId = 11;
+  const otherAdminId = 12;
+
+  it('expires 10 minutes after the admin starts connecting Gmail', () => {
+    expect(expiresAt(startedAt)).toEqual(new Date('2027-01-02T16:10:00.000Z'));
+  });
+
+  it('can still be finished before it expires', () => {
+    const connectAttempt = sharedInboxOAuthAttemptFactory.build({
+      startedById: koboMartAdminId,
+      createdAt: startedAt,
+      expiresAt: expiresAt(startedAt),
+      consumedAt: null,
+    });
+
+    expect(isUsable(connectAttempt, new Date('2027-01-02T16:09:59.000Z'))).toBe(
+      true,
+    );
+    expect(
+      canTeammateFinish(
+        connectAttempt,
+        koboMartAdminId,
+        new Date('2027-01-02T16:09:59.000Z'),
+      ),
+    ).toBe(true);
+  });
+
+  it('cannot be used after it expires', () => {
+    const connectAttempt = sharedInboxOAuthAttemptFactory.build({
+      startedById: koboMartAdminId,
+      createdAt: startedAt,
+      expiresAt: expiresAt(startedAt),
+      consumedAt: null,
+    });
+    const expiredAt = new Date('2027-01-02T16:10:00.000Z');
+
+    expect(isUsable(connectAttempt, expiredAt)).toBe(false);
+    expect(canTeammateFinish(connectAttempt, koboMartAdminId, expiredAt)).toBe(
+      false,
+    );
+  });
+
+  it('cannot be used after it is finished', () => {
+    const finishedAttempt = sharedInboxOAuthAttemptFactory.build({
+      startedById: koboMartAdminId,
+      createdAt: startedAt,
+      expiresAt: expiresAt(startedAt),
+      consumedAt: new Date('2027-01-02T16:02:00.000Z'),
+    });
+    const stillWithinLifetime = new Date('2027-01-02T16:03:00.000Z');
+
+    expect(isUsable(finishedAttempt, stillWithinLifetime)).toBe(false);
+    expect(
+      canTeammateFinish(finishedAttempt, koboMartAdminId, stillWithinLifetime),
+    ).toBe(false);
+  });
+
+  it('can only be finished by the admin who started it', () => {
+    const connectAttempt = sharedInboxOAuthAttemptFactory.build({
+      startedById: koboMartAdminId,
+      createdAt: startedAt,
+      expiresAt: expiresAt(startedAt),
+      consumedAt: null,
+    });
+    const stillWithinLifetime = new Date('2027-01-02T16:03:00.000Z');
+
+    expect(
+      canTeammateFinish(connectAttempt, otherAdminId, stillWithinLifetime),
+    ).toBe(false);
+  });
+});
