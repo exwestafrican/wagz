@@ -12,9 +12,7 @@ export function isSharedInboxOAuthAttemptUsable(
   attempt: SharedInboxOAuthAttempt,
   now: Date,
 ): boolean {
-  return (
-    attempt.consumedAt === null && now.getTime() < attempt.expiresAt.getTime()
-  );
+  return !attempt.consumedAt && now.getTime() < attempt.expiresAt.getTime();
 }
 
 export function canTeammateFinishSharedInboxOAuthAttempt(
