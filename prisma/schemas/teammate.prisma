@@ -21,6 +21,7 @@ model Teammate {
   workspaceInvites         WorkspaceInvite[]
   conversationParticipants ConversationParticipant[]
   messages                 Message[]
+  createdSharedInboxes     SharedInbox[]
 
   @@unique([workspaceCode, email])
   @@unique([workspaceCode, normalizedUsername])

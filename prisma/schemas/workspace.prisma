@@ -39,6 +39,7 @@ model Workspace {
   messages                 Message[]
   conversationParticipants ConversationParticipant[]
   workspaceFeatures        WorkspaceFeature[]
+  sharedInboxes            SharedInbox[]
 
   @@map("workspace")
 }

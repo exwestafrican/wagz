@@ -5,6 +5,7 @@ import {
   FeatureFlag,
   PreVerification,
   ReservedAccount,
+  SharedInbox,
   Teammate,
   User,
   Workspace,
@@ -16,6 +17,7 @@ import { persistWorkspaceStrategy } from '@/factories/workspace.factory';
 import { persistTeammate } from '@/factories/teammate.factory';
 import { persistWorkspaceInvite } from '@/factories/workspace-invite.factory';
 import { persistFeatureFlag } from '@/factories/feature-flag.factory';
+import { persistSharedInbox } from '@/factories/shared-inbox.factory';
 import { persistCompanyProfile } from '@/factories/company-profile.factory';
 import { persistUser } from '@/factories/fahari/user.factory';
 import { persistBooking } from '@/factories/fahari/booking.factory';
@@ -48,6 +50,10 @@ function createPersistStrategy(prismaService: PrismaService): PersistStrategy {
         }
         case 'workspaceInvite': {
           await persistWorkspaceInvite(prismaService, obj as WorkspaceInvite);
+          return obj;
+        }
+        case 'sharedInbox': {
+          await persistSharedInbox(prismaService, obj as SharedInbox);
           return obj;
         }
         case 'featureFlag': {

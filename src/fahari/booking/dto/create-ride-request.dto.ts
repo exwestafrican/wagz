@@ -1,9 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsDate,
   IsEmail,
   IsInt,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -14,6 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsNotDisposableEmail } from '@/common/validators/is-not-disposable-email.decorator';
+import { IsValidIANATimezoneConstraint } from '@/common/validators/is-valid-iana-timezone';
 import { IsValidPhoneNumberConstraint } from '@/common/validators/is-valid-phone-number';
 
 export class RideRequestPhoneNumberDto {
@@ -74,27 +75,29 @@ export class CreateRideRequestDto {
   nearestLandmark?: string;
 
   @ApiProperty({
-    description: 'When to pick the guest up for the trip to the resort',
+    description:
+      'When to pick the guest up. Send the picked local date-time without an offset, such as 2026-12-26T00:00:00, and it is read in timezone. A UTC instant with Z or an offset is still accepted.',
     type: String,
     format: 'date-time',
-    example: '2026-10-21T14:00:00.000Z',
+    example: '2026-12-26T00:00:00',
   })
-  @Type(() => Date)
-  @IsDate()
+  @IsString()
   @IsNotEmpty()
-  pickupDateTime: Date;
+  @IsISO8601({ strict: true })
+  pickupDateTime: string;
 
   @ApiProperty({
-    description: 'When to leave the resort. Omit for a one-way trip.',
+    description:
+      'When to leave the resort. Omit for a one-way trip. Same date-time format as pickupDateTime.',
     type: String,
     format: 'date-time',
-    example: '2026-10-22T10:00:00.000Z',
+    example: '2026-12-26T14:00:00',
     required: false,
   })
   @IsOptional()
-  @Type(() => Date)
-  @IsDate()
-  departureDateTime?: Date;
+  @IsString()
+  @IsISO8601({ strict: true })
+  departureDateTime?: string;
 
   @ApiProperty({ description: 'Guest first name', example: 'Amara' })
   @IsString()
@@ -122,4 +125,15 @@ export class CreateRideRequestDto {
   @Type(() => RideRequestPhoneNumberDto)
   @Validate(IsValidPhoneNumberConstraint)
   phoneNumber: RideRequestPhoneNumberDto;
+
+  @ApiProperty({
+    description:
+      'IANA timezone used to read picked local date-times and to count calendar days.',
+    example: 'Africa/Lagos',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  @Validate(IsValidIANATimezoneConstraint)
+  timezone: string;
 }
