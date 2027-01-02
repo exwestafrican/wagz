@@ -1,37 +1,42 @@
 import { BadGatewayException, Logger } from '@nestjs/common';
 import {
+  BuildSharedInboxAuthorizationUrlParams,
+  SharedInboxConnector,
+  SharedInboxOAuthCodeExchangeResult,
+} from '@/envoye/shared-inbox/connectors/shared-inbox-connector';
+import {
   GMAIL_READONLY_SCOPE,
   GMAIL_USER_PROFILE_URL,
   GOOGLE_OAUTH_AUTHORIZATION_URL,
   GOOGLE_OAUTH_TOKEN_URL,
-} from '@/envoye/shared-inbox/shared-inbox-connect.constants';
-import { SharedInboxGoogleOAuthConfig } from '@/envoye/shared-inbox/shared-inbox-google-oauth.config';
+} from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
+import { GmailOAuthConfig } from '@/envoye/shared-inbox/connectors/gmail/gmail-oauth.config';
 
-export type GoogleOAuthTokenResponse = {
+type GoogleOAuthTokenResponse = {
   access_token: string;
   refresh_token?: string;
   scope?: string;
-  token_type?: string;
-  expires_in?: number;
 };
 
-export type GmailUserProfile = {
+type GmailUserProfile = {
   emailAddress: string;
 };
 
-export class SharedInboxGoogleClient {
-  private readonly logger = new Logger(SharedInboxGoogleClient.name);
+export function grantedGmailReadonlyScope(scopeValue: string): boolean {
+  return scopeValue.split(/\s+/).includes(GMAIL_READONLY_SCOPE);
+}
 
-  constructor(private readonly config: SharedInboxGoogleOAuthConfig) {}
+export class GmailSharedInboxConnector implements SharedInboxConnector {
+  private readonly logger = new Logger(GmailSharedInboxConnector.name);
 
-  buildAuthorizationUrl(params: {
-    state: string;
-    codeChallenge: string;
-    loginHint: string;
-  }): string {
+  constructor(private readonly oauthConfig: GmailOAuthConfig) {}
+
+  buildAuthorizationUrl(
+    params: BuildSharedInboxAuthorizationUrlParams,
+  ): string {
     const searchParams = new URLSearchParams({
-      client_id: this.config.clientId,
-      redirect_uri: this.config.redirectUri,
+      client_id: this.oauthConfig.clientId,
+      redirect_uri: this.oauthConfig.redirectUri,
       response_type: 'code',
       scope: GMAIL_READONLY_SCOPE,
       access_type: 'offline',
@@ -45,16 +50,16 @@ export class SharedInboxGoogleClient {
   }
 
   async exchangeAuthorizationCode(
-    code: string,
+    authorizationCode: string,
     codeVerifier: string,
-  ): Promise<GoogleOAuthTokenResponse> {
+  ): Promise<SharedInboxOAuthCodeExchangeResult> {
     const body = new URLSearchParams({
-      client_id: this.config.clientId,
-      client_secret: this.config.clientSecret,
-      code,
+      client_id: this.oauthConfig.clientId,
+      client_secret: this.oauthConfig.clientSecret,
+      code: authorizationCode,
       code_verifier: codeVerifier,
       grant_type: 'authorization_code',
-      redirect_uri: this.config.redirectUri,
+      redirect_uri: this.oauthConfig.redirectUri,
     });
     const response = await fetch(GOOGLE_OAUTH_TOKEN_URL, {
       method: 'POST',
@@ -69,10 +74,15 @@ export class SharedInboxGoogleClient {
         'Could not complete Gmail connection with Google',
       );
     }
-    return (await response.json()) as GoogleOAuthTokenResponse;
+    const tokenResponse = (await response.json()) as GoogleOAuthTokenResponse;
+    return {
+      accessToken: tokenResponse.access_token,
+      refreshToken: tokenResponse.refresh_token,
+      scope: tokenResponse.scope,
+    };
   }
 
-  async getMailboxProfile(accessToken: string): Promise<GmailUserProfile> {
+  async getMailboxAddress(accessToken: string): Promise<string> {
     const response = await fetch(GMAIL_USER_PROFILE_URL, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -84,10 +94,7 @@ export class SharedInboxGoogleClient {
         'Could not read the Gmail mailbox profile from Google',
       );
     }
-    return (await response.json()) as GmailUserProfile;
+    const mailboxProfile = (await response.json()) as GmailUserProfile;
+    return mailboxProfile.emailAddress;
   }
-}
-
-export function grantedScopesIncludeReadonly(scopeValue: string): boolean {
-  return scopeValue.split(/\s+/).includes(GMAIL_READONLY_SCOPE);
 }

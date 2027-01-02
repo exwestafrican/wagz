@@ -4,7 +4,6 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
@@ -17,16 +16,11 @@ import {
   canTeammateFinish,
   expiresAt,
 } from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
-import { GMAIL_READONLY_SCOPE } from '@/envoye/shared-inbox/shared-inbox-connect.constants';
-import {
-  decryptSharedInboxSecret,
-  encryptSharedInboxSecret,
-} from '@/envoye/shared-inbox/shared-inbox-credential-crypto';
-import {
-  grantedScopesIncludeReadonly,
-  SharedInboxGoogleClient,
-} from '@/envoye/shared-inbox/shared-inbox-google.client';
-import { readSharedInboxGoogleOAuthConfig } from '@/envoye/shared-inbox/shared-inbox-google-oauth.config';
+import { GMAIL_READONLY_SCOPE } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
+import { grantedGmailReadonlyScope } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
+import { GmailSharedInboxConnectorFactory } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.factory';
+import { SharedInboxConnector } from '@/envoye/shared-inbox/connectors/shared-inbox-connector';
+import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 
 function hashOAuthState(state: string): string {
   return createHash('sha256').update(state).digest('hex');
@@ -50,7 +44,8 @@ export class SharedInboxConnectService {
 
   constructor(
     private readonly prismaService: PrismaService,
-    private readonly configService: ConfigService,
+    private readonly gmailConnectorFactory: GmailSharedInboxConnectorFactory,
+    private readonly credentialCryptoService: SharedInboxCredentialCryptoService,
   ) {}
 
   async findConnectAttemptByState(
@@ -62,30 +57,26 @@ export class SharedInboxConnectService {
     });
   }
 
-  private requireGoogleOAuthConfig() {
-    const config = readSharedInboxGoogleOAuthConfig(this.configService);
-    if (!config) {
+  private requireConnector(): SharedInboxConnector {
+    const connector = this.gmailConnectorFactory.create();
+    if (!connector) {
       throw new ServiceUnavailableException(
         'Gmail connection is not configured on this server',
       );
     }
-    return config;
+    return connector;
   }
 
   async startConnect(
     admin: Teammate,
     sharedInbox: SharedInbox,
   ): Promise<{ authorizationUrl: string }> {
-    const googleOAuthConfig = this.requireGoogleOAuthConfig();
+    const connector = this.requireConnector();
 
     const state = randomBytes(32).toString('base64url');
     const { codeVerifier, codeChallenge } = createPkcePair();
     const { ciphertext: encryptedCodeVerifier, encryptionKeyVersion } =
-      encryptSharedInboxSecret(
-        codeVerifier,
-        sharedInbox.id,
-        googleOAuthConfig.encryptionKeyMaterial,
-      );
+      this.credentialCryptoService.encrypt(codeVerifier, sharedInbox.id);
     const startedAt = new Date();
 
     await this.prismaService.sharedInboxOAuthAttempt.create({
@@ -99,8 +90,7 @@ export class SharedInboxConnectService {
       },
     });
 
-    const googleClient = new SharedInboxGoogleClient(googleOAuthConfig);
-    const authorizationUrl = googleClient.buildAuthorizationUrl({
+    const authorizationUrl = connector.buildAuthorizationUrl({
       state,
       codeChallenge,
       loginHint: sharedInbox.email,
@@ -118,7 +108,7 @@ export class SharedInboxConnectService {
     connectAttempt: SharedInboxConnectAttemptWithInbox,
     authorizationCode: string,
   ): Promise<SharedInbox> {
-    const googleOAuthConfig = this.requireGoogleOAuthConfig();
+    const connector = this.requireConnector();
     const sharedInbox = connectAttempt.sharedInbox;
     const now = new Date();
 
@@ -128,20 +118,18 @@ export class SharedInboxConnectService {
       );
     }
 
-    const codeVerifier = decryptSharedInboxSecret(
+    const codeVerifier = this.credentialCryptoService.decrypt(
       connectAttempt.encryptedCodeVerifier,
       sharedInbox.id,
-      googleOAuthConfig.encryptionKeyMaterial,
     );
-    const googleClient = new SharedInboxGoogleClient(googleOAuthConfig);
 
     try {
-      const tokenResponse = await googleClient.exchangeAuthorizationCode(
+      const tokenExchange = await connector.exchangeAuthorizationCode(
         authorizationCode,
         codeVerifier,
       );
 
-      if (!tokenResponse.refresh_token) {
+      if (!tokenExchange.refreshToken) {
         await this.consumeConnectAttempt(connectAttempt.id, now);
         throw new BadRequestException(
           'Google did not return a refresh token. Try connecting again and approve access when asked.',
@@ -149,8 +137,8 @@ export class SharedInboxConnectService {
       }
 
       if (
-        !tokenResponse.scope ||
-        !grantedScopesIncludeReadonly(tokenResponse.scope)
+        !tokenExchange.scope ||
+        !grantedGmailReadonlyScope(tokenExchange.scope)
       ) {
         await this.consumeConnectAttempt(connectAttempt.id, now);
         throw new BadRequestException(
@@ -158,10 +146,10 @@ export class SharedInboxConnectService {
         );
       }
 
-      const mailboxProfile = await googleClient.getMailboxProfile(
-        tokenResponse.access_token,
+      const mailboxAddress = await connector.getMailboxAddress(
+        tokenExchange.accessToken,
       );
-      const authorizedEmail = mailboxProfile.emailAddress.trim().toLowerCase();
+      const authorizedEmail = mailboxAddress.trim().toLowerCase();
 
       if (authorizedEmail !== sharedInbox.email) {
         await this.consumeConnectAttempt(connectAttempt.id, now);
@@ -174,10 +162,9 @@ export class SharedInboxConnectService {
       }
 
       const { ciphertext: encryptedRefreshToken, encryptionKeyVersion } =
-        encryptSharedInboxSecret(
-          tokenResponse.refresh_token,
+        this.credentialCryptoService.encrypt(
+          tokenExchange.refreshToken,
           sharedInbox.id,
-          googleOAuthConfig.encryptionKeyMaterial,
         );
 
       const connectedInbox = await this.prismaService.$transaction(

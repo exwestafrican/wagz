@@ -1,15 +1,14 @@
 import { ConfigService } from '@nestjs/config';
 
-export type SharedInboxGoogleOAuthConfig = {
+export type GmailOAuthConfig = {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
-  encryptionKeyMaterial: string;
 };
 
-export function readSharedInboxGoogleOAuthConfig(
+export function readGmailOAuthConfig(
   configService: ConfigService,
-): SharedInboxGoogleOAuthConfig | null {
+): GmailOAuthConfig | null {
   const clientId = configService.get<string>('GOOGLE_OAUTH_CLIENT_ID')?.trim();
   const clientSecret = configService
     .get<string>('GOOGLE_OAUTH_CLIENT_SECRET')
@@ -17,11 +16,8 @@ export function readSharedInboxGoogleOAuthConfig(
   const redirectUri = configService
     .get<string>('GOOGLE_OAUTH_REDIRECT_URI')
     ?.trim();
-  const encryptionKeyMaterial = configService
-    .get<string>('SHARED_INBOX_ENCRYPTION_KEY')
-    ?.trim();
 
-  if (!clientId || !clientSecret || !redirectUri || !encryptionKeyMaterial) {
+  if (!clientId || !clientSecret || !redirectUri) {
     return null;
   }
 
@@ -29,6 +25,15 @@ export function readSharedInboxGoogleOAuthConfig(
     clientId,
     clientSecret,
     redirectUri,
-    encryptionKeyMaterial,
   };
+}
+
+export function isGmailConnectConfigured(
+  configService: ConfigService,
+): boolean {
+  const oauthConfig = readGmailOAuthConfig(configService);
+  const encryptionKey = configService
+    .get<string>('SHARED_INBOX_ENCRYPTION_KEY')
+    ?.trim();
+  return Boolean(oauthConfig && encryptionKey);
 }

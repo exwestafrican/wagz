@@ -29,6 +29,8 @@ import {
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
+import { GmailSharedInboxConnectorFactory } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.factory';
+import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
 
 describe('SharedInboxController', () => {
@@ -62,9 +64,14 @@ describe('SharedInboxController', () => {
       prismaService,
       new RoleService(),
     );
+    const configService = app.get(ConfigService);
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
-      new SharedInboxConnectService(prismaService, app.get(ConfigService)),
+      new SharedInboxConnectService(
+        prismaService,
+        new GmailSharedInboxConnectorFactory(configService),
+        new SharedInboxCredentialCryptoService(configService),
+      ),
       permissionService,
     );
   });

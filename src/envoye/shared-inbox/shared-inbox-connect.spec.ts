@@ -29,8 +29,9 @@ import {
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
-import { GMAIL_READONLY_SCOPE } from '@/envoye/shared-inbox/shared-inbox-connect.constants';
-import { encryptSharedInboxSecret } from '@/envoye/shared-inbox/shared-inbox-credential-crypto';
+import { GMAIL_READONLY_SCOPE } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
+import { GmailSharedInboxConnectorFactory } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.factory';
+import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 
 const testEncryptionKey = Buffer.alloc(32, 7).toString('base64');
 
@@ -47,6 +48,7 @@ describe('SharedInbox Gmail connect', () => {
   let admin: Teammate;
   let requestUser: RequestUser;
   let fetchSpy: jest.SpiedFunction<typeof fetch>;
+  let credentialCryptoService: SharedInboxCredentialCryptoService;
 
   function addTeammate(workspace: Workspace, email: string, role: string) {
     return factory.persist('teammate', () =>
@@ -78,10 +80,9 @@ describe('SharedInbox Gmail connect', () => {
     expiresAt?: Date;
   }) {
     const { ciphertext: encryptedCodeVerifier, encryptionKeyVersion } =
-      encryptSharedInboxSecret(
+      credentialCryptoService.encrypt(
         params.codeVerifier,
         params.sharedInbox.id,
-        testEncryptionKey,
       );
     await factory.persist('sharedInboxOAuthAttempt', () =>
       sharedInboxOAuthAttemptFactory.build({
@@ -182,9 +183,19 @@ describe('SharedInbox Gmail connect', () => {
     const roleService = new RoleService();
     const permissionService = new PermissionService(prismaService, roleService);
     const configService = app.get(ConfigService);
+    credentialCryptoService = new SharedInboxCredentialCryptoService(
+      configService,
+    );
+    const gmailConnectorFactory = new GmailSharedInboxConnectorFactory(
+      configService,
+    );
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
-      new SharedInboxConnectService(prismaService, configService),
+      new SharedInboxConnectService(
+        prismaService,
+        gmailConnectorFactory,
+        credentialCryptoService,
+      ),
       permissionService,
     );
   });
@@ -281,7 +292,10 @@ describe('SharedInbox Gmail connect', () => {
       );
       const unconfiguredConnectService = new SharedInboxConnectService(
         prismaService,
-        { get: () => undefined } as unknown as ConfigService,
+        new GmailSharedInboxConnectorFactory({
+          get: () => undefined,
+        } as unknown as ConfigService),
+        credentialCryptoService,
       );
       const unconfiguredController = new SharedInboxController(
         new SharedInboxService(prismaService),
