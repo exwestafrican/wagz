@@ -21,6 +21,7 @@ import teammateFactory from '@/factories/teammate.factory';
 import sharedInboxFactory from '@/factories/shared-inbox.factory';
 import {
   SharedInbox,
+  SharedInboxConnectionStatus,
   Teammate,
   TeammateStatus,
   Workspace,
@@ -95,6 +96,7 @@ describe('SharedInboxController', () => {
         email: 'support@kobomart.com',
         name: 'Support',
         createdById: admin.id,
+        connectionStatus: SharedInboxConnectionStatus.PENDING_CONNECTION,
       };
       expect(createdInbox).toMatchObject(expectedInbox);
       expect(
@@ -207,12 +209,14 @@ describe('SharedInboxController', () => {
           name: 'Support',
           email: 'support@kobomart.com',
           createdById: admin.id,
+          connectionStatus: SharedInboxConnectionStatus.PENDING_CONNECTION,
         },
         {
           id: billingInbox.id,
           name: 'Billing',
           email: 'billing@kobomart.com',
           createdById: admin.id,
+          connectionStatus: SharedInboxConnectionStatus.PENDING_CONNECTION,
         },
       ]);
     });
