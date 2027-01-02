@@ -11,7 +11,12 @@ import {
   GOOGLE_OAUTH_AUTHORIZATION_URL,
   GOOGLE_OAUTH_TOKEN_URL,
 } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
-import { getGmailOAuthConfig } from '@/envoye/shared-inbox/connectors/gmail/gmail-oauth.config';
+
+type GmailOAuthConfig = {
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+};
 
 type GoogleOAuthTokenResponse = {
   access_token: string;
@@ -33,10 +38,24 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
 
   constructor(private readonly configService: ConfigService) {}
 
+  private getGmailOAuthConfig(): GmailOAuthConfig {
+    return {
+      clientId: this.configService
+        .getOrThrow<string>('GOOGLE_OAUTH_CLIENT_ID')
+        .trim(),
+      clientSecret: this.configService
+        .getOrThrow<string>('GOOGLE_OAUTH_CLIENT_SECRET')
+        .trim(),
+      redirectUri: this.configService
+        .getOrThrow<string>('GOOGLE_OAUTH_REDIRECT_URI')
+        .trim(),
+    };
+  }
+
   buildAuthorizationUrl(
     params: BuildSharedInboxAuthorizationUrlParams,
   ): string {
-    const oauthConfig = getGmailOAuthConfig(this.configService);
+    const oauthConfig = this.getGmailOAuthConfig();
     const searchParams = new URLSearchParams({
       client_id: oauthConfig.clientId,
       redirect_uri: oauthConfig.redirectUri,
@@ -56,7 +75,7 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
     authorizationCode: string,
     codeVerifier: string,
   ): Promise<SharedInboxOAuthCodeExchangeResult> {
-    const oauthConfig = getGmailOAuthConfig(this.configService);
+    const oauthConfig = this.getGmailOAuthConfig();
     const body = new URLSearchParams({
       client_id: oauthConfig.clientId,
       client_secret: oauthConfig.clientSecret,
