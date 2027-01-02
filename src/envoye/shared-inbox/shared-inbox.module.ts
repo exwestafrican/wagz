@@ -4,7 +4,7 @@ import { PermissionModule } from '@/permission/permission.module';
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
-import { GmailSharedInboxConnectorFactory } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.factory';
+import { GmailSharedInboxConnector } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
 import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 
 @Module({
@@ -12,7 +12,7 @@ import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared
   providers: [
     SharedInboxService,
     SharedInboxConnectService,
-    GmailSharedInboxConnectorFactory,
+    GmailSharedInboxConnector,
     SharedInboxCredentialCryptoService,
   ],
   controllers: [SharedInboxController],

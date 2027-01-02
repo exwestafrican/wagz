@@ -1,4 +1,10 @@
-import { BadGatewayException, Logger } from '@nestjs/common';
+import {
+  BadGatewayException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   BuildSharedInboxAuthorizationUrlParams,
   SharedInboxConnector,
@@ -10,7 +16,11 @@ import {
   GOOGLE_OAUTH_AUTHORIZATION_URL,
   GOOGLE_OAUTH_TOKEN_URL,
 } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
-import { GmailOAuthConfig } from '@/envoye/shared-inbox/connectors/gmail/gmail-oauth.config';
+import {
+  GmailOAuthConfig,
+  isGmailConnectConfigured,
+  readGmailOAuthConfig,
+} from '@/envoye/shared-inbox/connectors/gmail/gmail-oauth.config';
 
 type GoogleOAuthTokenResponse = {
   access_token: string;
@@ -26,17 +36,38 @@ export function grantedGmailReadonlyScope(scopeValue: string): boolean {
   return scopeValue.split(/\s+/).includes(GMAIL_READONLY_SCOPE);
 }
 
+@Injectable()
 export class GmailSharedInboxConnector implements SharedInboxConnector {
   private readonly logger = new Logger(GmailSharedInboxConnector.name);
 
-  constructor(private readonly oauthConfig: GmailOAuthConfig) {}
+  constructor(private readonly configService: ConfigService) {}
+
+  ensureConfigured(): void {
+    this.requireOAuthConfig();
+  }
+
+  private requireOAuthConfig(): GmailOAuthConfig {
+    if (!isGmailConnectConfigured(this.configService)) {
+      throw new ServiceUnavailableException(
+        'Gmail connection is not configured on this server',
+      );
+    }
+    const oauthConfig = readGmailOAuthConfig(this.configService);
+    if (!oauthConfig) {
+      throw new ServiceUnavailableException(
+        'Gmail connection is not configured on this server',
+      );
+    }
+    return oauthConfig;
+  }
 
   buildAuthorizationUrl(
     params: BuildSharedInboxAuthorizationUrlParams,
   ): string {
+    const oauthConfig = this.requireOAuthConfig();
     const searchParams = new URLSearchParams({
-      client_id: this.oauthConfig.clientId,
-      redirect_uri: this.oauthConfig.redirectUri,
+      client_id: oauthConfig.clientId,
+      redirect_uri: oauthConfig.redirectUri,
       response_type: 'code',
       scope: GMAIL_READONLY_SCOPE,
       access_type: 'offline',
@@ -53,13 +84,14 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
     authorizationCode: string,
     codeVerifier: string,
   ): Promise<SharedInboxOAuthCodeExchangeResult> {
+    const oauthConfig = this.requireOAuthConfig();
     const body = new URLSearchParams({
-      client_id: this.oauthConfig.clientId,
-      client_secret: this.oauthConfig.clientSecret,
+      client_id: oauthConfig.clientId,
+      client_secret: oauthConfig.clientSecret,
       code: authorizationCode,
       code_verifier: codeVerifier,
       grant_type: 'authorization_code',
-      redirect_uri: this.oauthConfig.redirectUri,
+      redirect_uri: oauthConfig.redirectUri,
     });
     const response = await fetch(GOOGLE_OAUTH_TOKEN_URL, {
       method: 'POST',
@@ -83,6 +115,7 @@ export class GmailSharedInboxConnector implements SharedInboxConnector {
   }
 
   async getMailboxAddress(accessToken: string): Promise<string> {
+    this.requireOAuthConfig();
     const response = await fetch(GMAIL_USER_PROFILE_URL, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });

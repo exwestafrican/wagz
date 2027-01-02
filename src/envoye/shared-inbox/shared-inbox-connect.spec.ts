@@ -30,7 +30,7 @@ import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.contro
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
 import { GMAIL_READONLY_SCOPE } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
-import { GmailSharedInboxConnectorFactory } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.factory';
+import { GmailSharedInboxConnector } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
 import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 
 const testEncryptionKey = Buffer.alloc(32, 7).toString('base64');
@@ -186,14 +186,12 @@ describe('SharedInbox Gmail connect', () => {
     credentialCryptoService = new SharedInboxCredentialCryptoService(
       configService,
     );
-    const gmailConnectorFactory = new GmailSharedInboxConnectorFactory(
-      configService,
-    );
+    const gmailConnector = new GmailSharedInboxConnector(configService);
     controller = new SharedInboxController(
       new SharedInboxService(prismaService),
       new SharedInboxConnectService(
         prismaService,
-        gmailConnectorFactory,
+        gmailConnector,
         credentialCryptoService,
       ),
       permissionService,
@@ -292,7 +290,7 @@ describe('SharedInbox Gmail connect', () => {
       );
       const unconfiguredConnectService = new SharedInboxConnectService(
         prismaService,
-        new GmailSharedInboxConnectorFactory({
+        new GmailSharedInboxConnector({
           get: () => undefined,
         } as unknown as ConfigService),
         credentialCryptoService,

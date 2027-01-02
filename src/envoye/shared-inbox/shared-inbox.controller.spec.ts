@@ -29,7 +29,7 @@ import {
 import { SharedInboxController } from '@/envoye/shared-inbox/shared-inbox.controller';
 import { SharedInboxService } from '@/envoye/shared-inbox/shared-inbox.service';
 import { SharedInboxConnectService } from '@/envoye/shared-inbox/shared-inbox-connect.service';
-import { GmailSharedInboxConnectorFactory } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.factory';
+import { GmailSharedInboxConnector } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
 import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 import { CreateSharedInboxDto } from '@/envoye/shared-inbox/dto/create-shared-inbox.dto';
 
@@ -69,7 +69,7 @@ describe('SharedInboxController', () => {
       new SharedInboxService(prismaService),
       new SharedInboxConnectService(
         prismaService,
-        new GmailSharedInboxConnectorFactory(configService),
+        new GmailSharedInboxConnector(configService),
         new SharedInboxCredentialCryptoService(configService),
       ),
       permissionService,

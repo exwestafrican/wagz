@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
@@ -18,8 +13,7 @@ import {
 } from '@/envoye/shared-inbox/shared-inbox-oauth-attempt';
 import { GMAIL_READONLY_SCOPE } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.constants';
 import { grantedGmailReadonlyScope } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
-import { GmailSharedInboxConnectorFactory } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector.factory';
-import { SharedInboxConnector } from '@/envoye/shared-inbox/connectors/shared-inbox-connector';
+import { GmailSharedInboxConnector } from '@/envoye/shared-inbox/connectors/gmail/gmail-shared-inbox-connector';
 import { SharedInboxCredentialCryptoService } from '@/envoye/shared-inbox/shared-inbox-credential-crypto.service';
 
 function hashOAuthState(state: string): string {
@@ -44,7 +38,7 @@ export class SharedInboxConnectService {
 
   constructor(
     private readonly prismaService: PrismaService,
-    private readonly gmailConnectorFactory: GmailSharedInboxConnectorFactory,
+    private readonly sharedInboxConnector: GmailSharedInboxConnector,
     private readonly credentialCryptoService: SharedInboxCredentialCryptoService,
   ) {}
 
@@ -57,21 +51,11 @@ export class SharedInboxConnectService {
     });
   }
 
-  private requireConnector(): SharedInboxConnector {
-    const connector = this.gmailConnectorFactory.create();
-    if (!connector) {
-      throw new ServiceUnavailableException(
-        'Gmail connection is not configured on this server',
-      );
-    }
-    return connector;
-  }
-
   async startConnect(
     admin: Teammate,
     sharedInbox: SharedInbox,
   ): Promise<{ authorizationUrl: string }> {
-    const connector = this.requireConnector();
+    this.sharedInboxConnector.ensureConfigured();
 
     const state = randomBytes(32).toString('base64url');
     const { codeVerifier, codeChallenge } = createPkcePair();
@@ -90,7 +74,7 @@ export class SharedInboxConnectService {
       },
     });
 
-    const authorizationUrl = connector.buildAuthorizationUrl({
+    const authorizationUrl = this.sharedInboxConnector.buildAuthorizationUrl({
       state,
       codeChallenge,
       loginHint: sharedInbox.email,
@@ -108,7 +92,6 @@ export class SharedInboxConnectService {
     connectAttempt: SharedInboxConnectAttemptWithInbox,
     authorizationCode: string,
   ): Promise<SharedInbox> {
-    const connector = this.requireConnector();
     const sharedInbox = connectAttempt.sharedInbox;
     const now = new Date();
 
@@ -118,16 +101,19 @@ export class SharedInboxConnectService {
       );
     }
 
+    this.sharedInboxConnector.ensureConfigured();
+
     const codeVerifier = this.credentialCryptoService.decrypt(
       connectAttempt.encryptedCodeVerifier,
       sharedInbox.id,
     );
 
     try {
-      const tokenExchange = await connector.exchangeAuthorizationCode(
-        authorizationCode,
-        codeVerifier,
-      );
+      const tokenExchange =
+        await this.sharedInboxConnector.exchangeAuthorizationCode(
+          authorizationCode,
+          codeVerifier,
+        );
 
       if (!tokenExchange.refreshToken) {
         await this.consumeConnectAttempt(connectAttempt.id, now);
@@ -146,7 +132,7 @@ export class SharedInboxConnectService {
         );
       }
 
-      const mailboxAddress = await connector.getMailboxAddress(
+      const mailboxAddress = await this.sharedInboxConnector.getMailboxAddress(
         tokenExchange.accessToken,
       );
       const authorizedEmail = mailboxAddress.trim().toLowerCase();
